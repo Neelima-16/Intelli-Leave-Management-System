@@ -1,0 +1,299 @@
+/* Deep Navy Institutional Login Theme with Gold Accents, Cream Card & Teal CTA */
+.login-page {
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(201, 162, 39, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 82% 80%, rgba(13, 148, 136, 0.16) 0%, transparent 42%),
+    linear-gradient(155deg, #041022 0%, #0a2240 52%, #07172d 100%);
+  padding: 28px 20px 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: background var(--transition-base);
+}
+
+html.light .login-page {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(10, 65, 116, 0.08) 0%, transparent 44%),
+    radial-gradient(circle at 82% 80%, rgba(13, 148, 136, 0.1) 0%, transparent 44%),
+    linear-gradient(155deg, #f8fafc 0%, #e8f0fa 52%, #f1f5f9 100%);
+}
+
+html.light .login-page__back-link {
+  border-color: rgba(10, 65, 116, 0.24);
+  background-color: rgba(255, 255, 255, 0.9);
+  color: #0a2540;
+}
+
+html.light .login-page__back-link:hover {
+  border-color: #0a4174;
+  background-color: #ffffff;
+}
+
+html.light .login-page__env-tag {
+  color: #0a4174;
+}
+
+.auth-theme-toggle {
+  border-color: rgba(201, 162, 39, 0.35);
+  background-color: rgba(10, 34, 64, 0.65);
+  color: #f8fafc;
+}
+
+html.light .auth-theme-toggle {
+  border-color: rgba(10, 65, 116, 0.24);
+  background-color: rgba(255, 255, 255, 0.9);
+  color: #0a4174;
+}
+
+.login-page__topbar {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.login-page__back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(201, 162, 39, 0.35);
+  background-color: rgba(10, 34, 64, 0.65);
+  color: #f8fafc;
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.login-page__back-link:hover {
+  border-color: #d4af37;
+  background-color: rgba(201, 162, 39, 0.15);
+}
+
+.login-page__env-tag {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e5c158;
+}
+
+.login-page__container {
+  width: 100%;
+  max-width: 720px;
+}
+
+/* Cream / Ivory Login Card with Gold Top Rule */
+.login-card {
+  background-color: #fdfaf2;
+  border: 1px solid rgba(201, 162, 39, 0.45);
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-curve);
+  padding: 36px 40px;
+  box-shadow: 0 24px 56px rgba(2, 8, 18, 0.55);
+  color: #1e293b;
+}
+
+.login-card__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-bottom: 22px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid rgba(201, 162, 39, 0.3);
+}
+
+.login-card__crest-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.login-card__logo {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  corner-shape: var(--corner-curve);
+  background-color: #ffffff;
+  border: 1px solid #e2d9c5;
+  padding: 3px;
+}
+
+.login-card__college-stack {
+  font-family: 'Times New Roman', Times, serif;
+  text-align: center;
+  line-height: 1.18;
+}
+
+.login-card__college-line1,
+.login-card__college-line3 {
+  font-size: 11px;
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+.login-card__college-line2 {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+
+.login-card__app-name {
+  font-family: var(--font-body);
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #0a2540;
+  line-height: 1.25;
+}
+
+.login-card__app-sub {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #9a7411;
+  margin-top: 2px;
+}
+
+.login-card__heading {
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #0a2540;
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.login-card__subtitle {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: #475569;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.login-card__security-note {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e7dec8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.76rem;
+  color: #64748b;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .login-card {
+    padding: 26px 20px;
+  }
+
+  .login-page__topbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .login-page__env-tag {
+    display: none;
+  }
+
+  .login-card__heading {
+    font-size: 1.48rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .login-page {
+    padding: 18px 12px 40px;
+  }
+
+  .login-card {
+    padding: 20px 14px;
+  }
+
+  .login-card__app-sub {
+    letter-spacing: 0.14em;
+  }
+}
+
+/* Strict Dark Mode Institutional Palette */
+html.dark .login-page {
+  background: #0F172A;
+}
+
+html.dark .login-page__back-link,
+html.dark .auth-theme-toggle {
+  border-color: #334155;
+  background-color: #1E293B;
+  color: #F8FAFC;
+}
+
+html.dark .login-page__back-link:hover,
+html.dark .auth-theme-toggle:hover {
+  border-color: #38BDF8;
+  background-color: #1E293B;
+  color: #38BDF8;
+}
+
+html.dark .login-page__env-tag {
+  color: #38BDF8;
+}
+
+html.dark .login-card {
+  background-color: #1E293B;
+  border-color: #334155;
+  box-shadow: none;
+  color: #F8FAFC;
+}
+
+html.dark .login-card__brand {
+  border-bottom-color: #334155;
+}
+
+html.dark .login-card__logo {
+  border-color: #334155;
+}
+
+html.dark .login-card__college-line1,
+html.dark .login-card__college-line3 {
+  color: #FDA4AF;
+}
+
+html.dark .login-card__college-line2 {
+  color: #38BDF8;
+}
+
+html.dark .login-card__app-name,
+html.dark .login-card__heading {
+  color: #F8FAFC;
+}
+
+html.dark .login-card__app-sub {
+  color: #38BDF8;
+}
+
+html.dark .login-card__subtitle,
+html.dark .login-card__security-note {
+  color: #94A3B8;
+}
+
+html.dark .login-card__security-note {
+  border-top-color: #334155;
+}

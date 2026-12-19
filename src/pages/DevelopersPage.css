@@ -1,0 +1,223 @@
+.developers-page {
+  position: relative;
+  min-height: calc(100dvh - var(--header-height));
+  padding-top: calc(var(--header-height) + 64px);
+  padding-bottom: 96px;
+  background-color: var(--bg-primary);
+  background-image: var(--bg-body-gradient);
+  overflow: hidden;
+}
+
+.developers-page__glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 18%, rgba(37, 99, 235, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 82% 28%, rgba(13, 148, 136, 0.06) 0%, transparent 45%);
+}
+
+html.dark .developers-page__glow {
+  display: none;
+}
+
+.developers-page__section {
+  position: relative;
+  z-index: 1;
+}
+
+.developers-hero {
+  max-width: 720px;
+  margin-inline: auto;
+  text-align: center;
+  margin-bottom: 52px;
+}
+
+.developers-eyebrow {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.developers-hero__title {
+  font-size: clamp(2rem, 4.2vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--text-primary);
+  margin-bottom: 14px;
+}
+
+.developers-hero__subtitle {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+.developers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 340px));
+  justify-content: center;
+  gap: 24px;
+}
+
+.developers-grid--single {
+  grid-template-columns: minmax(280px, 360px);
+}
+
+.developer-card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-curve);
+  padding: 34px 26px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+  transition: border-color 150ms ease;
+}
+
+html.dark .developer-card {
+  box-shadow: var(--glass-rim);
+}
+
+@media (max-width: 400px) {
+  .developers-grid,
+  .developers-grid--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.developer-card__avatar-ring {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  padding: 4px;
+  border: 2.5px solid #2563eb;
+  background-color: var(--bg-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.16);
+}
+
+html.dark .developer-card__avatar-ring {
+  border-color: #38BDF8;
+  box-shadow: none;
+}
+
+.dev-emblem {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  position: relative;
+}
+
+.dev-emblem--cobalt {
+  --emblem-start: #2563eb;
+  --emblem-mid: #60a5fa;
+  --emblem-inner: #93c5fd;
+  --emblem-end: #0d9488;
+}
+
+.dev-emblem--rose {
+  --emblem-start: #e11d48;
+  --emblem-mid: #fda4af;
+  --emblem-inner: #fecdd3;
+  --emblem-end: #0284c7;
+}
+
+.dev-emblem__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dev-emblem__ring-bg {
+  fill: var(--card-surface);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.developer-card__name {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.developer-card__role {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #2563eb;
+}
+
+html.dark .developer-card__role {
+  color: #38BDF8;
+}
+
+.developer-card__divider {
+  width: 100%;
+  height: 1px;
+  background-color: var(--border-subtle);
+  margin-block: 18px;
+}
+
+.developer-card__links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.developer-social-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  corner-shape: var(--corner-curve);
+  border: 1px solid var(--border-color);
+  background-color: var(--card-surface);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease,
+    transform 130ms var(--ease-out);
+}
+
+.developer-social-btn::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .developer-social-btn:hover {
+    background-color: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+.developer-social-btn:active {
+  transform: scale(0.96);
+}

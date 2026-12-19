@@ -1,0 +1,156 @@
+.about__split {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 48px;
+  align-items: center;
+  margin-bottom: 56px;
+}
+
+.about__narrative {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 1rem;
+  color: var(--text-muted);
+  line-height: 1.75;
+}
+
+.about__narrative strong {
+  color: var(--text-primary);
+}
+
+/* 2x2 Frosted Pillar Grid matching MIC Alumni's NAAC/Autonomous/JNTUK/ISO Grid */
+.about__grid-2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.about__pillar-box {
+  background-color: var(--card-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-curve);
+  padding: 24px 20px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 150ms ease;
+}
+
+html.dark .about__pillar-box {
+  box-shadow: var(--glass-rim);
+}
+
+.about__pillar-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  corner-shape: var(--corner-curve);
+  background-color: var(--accent-soft);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.about__pillar-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.about__pillar-detail {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* Unified Institutional Role Directory matching MIC Alumni's Administration Table */
+.role-directory {
+  background-color: var(--card-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-curve);
+  overflow: hidden;
+}
+
+.role-directory__head {
+  padding: 18px 28px;
+  background-color: var(--card-bg);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.role-directory__heading {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.role-directory__sub {
+  font-size: 0.82rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.role-directory__rows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.role-directory__cell {
+  padding: 26px 28px;
+}
+
+.role-directory__cell + .role-directory__cell {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.role-directory__tier {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.role-directory__name {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.role-directory__desc {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+@media (max-width: 960px) {
+  .about__split {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .role-directory__rows {
+    grid-template-columns: 1fr;
+  }
+
+  .role-directory__cell + .role-directory__cell {
+    border-left: none;
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+@media (max-width: 560px) {
+  .about__grid-2x2 {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,1160 @@
+openapi: 3.0.3
+info:
+  title: Intelli Leave Management System API
+  version: 1.0.0
+  description: >
+    REST & Real-Time API contract consumed by the Intelli Leave Management System
+    React frontend (`/src/services/*` and `/src/hooks/*`). Supports JWT Bearer tokens,
+    HTTP-only session cookies, CSRF headers, multipart leave attachments, 6-day CL /
+    8-day SCL balance calculation, Sem V/VI timetable governance, and SSE/WebSocket push updates.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local backend server (matches default Vite `/api` proxy target)
+  - url: /api/v1
+    description: Relative Vite proxy base URL
+
+tags:
+  - name: Health & Support
+  - name: Auth & Password Reset
+  - name: Workspace
+  - name: Leaves & Approvals
+  - name: Class Covers
+  - name: Timetable
+  - name: Directory
+  - name: Notifications
+  - name: Events
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: connect.sid
+
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: VALIDATION_FAILED
+        message:
+          type: string
+          example: Descriptive human-readable error message.
+        details:
+          nullable: true
+          type: object
+          additionalProperties: true
+
+    Role:
+      type: string
+      enum: [Faculty, HOD, Principal]
+
+    LeaveCategory:
+      type: string
+      enum:
+        - Casual Leave
+        - Special Casual Leave
+        - Leave with Salary Deduction
+        - Medical Leave
+        - Earned Leave
+        - Other
+
+    ApprovalStatus:
+      type: string
+      enum:
+        - Draft
+        - Awaiting HOD Approval
+        - Awaiting Independent Review
+        - Forwarded to Principal
+        - Returned for Modification
+        - Approved by Principal
+        - Rejected by HOD
+        - Rejected by Principal
+        - Rejected
+        - Withdrawn
+        - Cancelled
+
+    UserSession:
+      type: object
+      required: [id, employeeId, email, name, role, roles]
+      properties:
+        id:
+          type: string
+        employeeId:
+          type: string
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        designation:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        isTeachingHod:
+          type: boolean
+        department:
+          type: string
+          nullable: true
+        assignedSubjects:
+          type: array
+          items:
+            type: string
+        assignedSections:
+          type: array
+          items:
+            type: string
+        accountStatus:
+          type: string
+          enum: [Active, Inactive, Pending Employee ID]
+
+    DirectoryMember:
+      allOf:
+        - $ref: '#/components/schemas/UserSession'
+        - type: object
+          properties:
+            authAccountId:
+              type: string
+            expertise:
+              type: array
+              items:
+                type: string
+            employmentStatus:
+              type: string
+            hasMissingEmployeeId:
+              type: boolean
+
+    TimetableEntry:
+      type: object
+      required: [id, employeeId, facultyName, department, day, startTime, endTime, subject, className]
+      properties:
+        id:
+          type: string
+        employeeId:
+          type: string
+        facultyName:
+          type: string
+        department:
+          type: string
+        day:
+          type: string
+          enum: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday]
+        period:
+          type: integer
+        startTime:
+          type: string
+          example: "09:00"
+        endTime:
+          type: string
+          example: "10:00"
+        subject:
+          type: string
+        className:
+          type: string
+          example: CSE III/VI-A
+        room:
+          type: string
+        yearOfStudy:
+          type: string
+          example: 3rd Year
+        semester:
+          type: string
+          example: 6th Semester
+
+    AffectedSlot:
+      type: object
+      properties:
+        id:
+          type: string
+        timetableEntryId:
+          type: string
+        date:
+          type: string
+          format: date
+        period:
+          type: integer
+        startTime:
+          type: string
+        endTime:
+          type: string
+        className:
+          type: string
+        subject:
+          type: string
+        room:
+          type: string
+        yearOfStudy:
+          type: string
+        semester:
+          type: string
+
+    LeaveApplication:
+      type: object
+      required: [id, facultyId, facultyName, department, leaveDate, leaveType, approvalStatus]
+      properties:
+        id:
+          type: string
+        facultyId:
+          type: string
+        facultyName:
+          type: string
+        department:
+          type: string
+        leaveDate:
+          type: string
+          format: date
+        leaveEndDate:
+          type: string
+          format: date
+        durationDays:
+          type: integer
+        semesterId:
+          type: string
+          example: CSE-III-2026-27
+        semesterLabel:
+          type: string
+        timetableSemester:
+          type: string
+          nullable: true
+        leaveType:
+          $ref: '#/components/schemas/LeaveCategory'
+        reason:
+          type: string
+        supportingDocName:
+          type: string
+          nullable: true
+        supportingDocUrl:
+          type: string
+          nullable: true
+        salaryDeductionAcknowledged:
+          type: boolean
+        clEntitlementSnapshot:
+          type: object
+          nullable: true
+        sclEntitlementSnapshot:
+          type: object
+          nullable: true
+        approvalStatus:
+          $ref: '#/components/schemas/ApprovalStatus'
+        approvalStage:
+          type: string
+        requiresIndependentReview:
+          type: boolean
+        hodDecision:
+          type: string
+          nullable: true
+        hodRemarks:
+          type: string
+        hodActionBy:
+          type: string
+          nullable: true
+        hodActionAt:
+          type: string
+          format: date-time
+          nullable: true
+        principalDecision:
+          type: string
+          nullable: true
+        principalRemarks:
+          type: string
+        principalActionBy:
+          type: string
+          nullable: true
+        principalActionAt:
+          type: string
+          format: date-time
+          nullable: true
+        affectedClasses:
+          type: array
+          items:
+            $ref: '#/components/schemas/AffectedSlot'
+
+    CoverRequest:
+      type: object
+      properties:
+        id:
+          type: string
+        leaveApplicationId:
+          type: string
+        classSlotId:
+          type: string
+        leaveDate:
+          type: string
+          format: date
+        period:
+          type: integer
+        startTime:
+          type: string
+        endTime:
+          type: string
+        className:
+          type: string
+        subject:
+          type: string
+        department:
+          type: string
+        requesterId:
+          type: string
+        requesterName:
+          type: string
+        substituteId:
+          type: string
+        substituteName:
+          type: string
+        status:
+          type: string
+          enum: [Pending, Accepted, Declined, Cancelled]
+        createdAt:
+          type: string
+          format: date-time
+        respondedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    CoverAssignment:
+      type: object
+      properties:
+        id:
+          type: string
+        leaveApplicationId:
+          type: string
+        classSlotId:
+          type: string
+        leaveDate:
+          type: string
+          format: date
+        period:
+          type: integer
+        startTime:
+          type: string
+        endTime:
+          type: string
+        className:
+          type: string
+        subject:
+          type: string
+        substituteId:
+          type: string
+        substituteName:
+          type: string
+        assignedAt:
+          type: string
+          format: date-time
+
+    NotificationItem:
+      type: object
+      properties:
+        id:
+          type: string
+        recipientId:
+          type: string
+        type:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        read:
+          type: boolean
+
+    ApprovalHistoryEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        leaveApplicationId:
+          type: string
+        action:
+          type: string
+        actor:
+          type: string
+        actorRole:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        remarks:
+          type: string
+
+    LeaveBalanceSummary:
+      type: object
+      properties:
+        semesterId:
+          type: string
+        entitlementDays:
+          type: integer
+        usedDays:
+          type: integer
+        remainingDays:
+          type: integer
+        pendingDays:
+          type: integer
+        pendingCount:
+          type: integer
+        approvedCount:
+          type: integer
+        excessApprovedDays:
+          type: integer
+        usagePercent:
+          type: integer
+
+paths:
+  /health:
+    get:
+      tags: [Health & Support]
+      summary: Backend liveness check
+      responses:
+        '200':
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  timestamp:
+                    type: string
+                    format: date-time
+
+  /support/inquiries:
+    post:
+      tags: [Health & Support]
+      summary: Submit public helpdesk contact form inquiry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, department, email, message]
+              properties:
+                name: { type: string }
+                department: { type: string }
+                email: { type: string, format: email }
+                message: { type: string }
+      responses:
+        '201':
+          description: Inquiry recorded
+
+  /ai/assistant:
+    post:
+      tags: [Health & Support]
+      summary: Query institutional leave AI assistant
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                promptId: { type: string }
+                promptText: { type: string }
+                context:
+                  type: object
+                  properties:
+                    facultyId: { type: string }
+                    department: { type: string }
+      responses:
+        '200':
+          description: Assistant response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reply: { type: string }
+
+  /auth/login:
+    post:
+      tags: [Auth & Password Reset]
+      summary: Authenticate with Employee ID or Institutional Email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, password]
+              properties:
+                identifier: { type: string }
+                password: { type: string }
+                rememberMe: { type: boolean }
+      responses:
+        '200':
+          description: Authenticated session
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken: { type: string }
+                  refreshToken: { type: string }
+                  redirectTo: { type: string }
+                  user:
+                    $ref: '#/components/schemas/UserSession'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /auth/refresh:
+    post:
+      tags: [Auth & Password Reset]
+      summary: Refresh expired access token or rotate session cookie
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: New access token issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken: { type: string }
+                  refreshToken: { type: string }
+
+  /auth/logout:
+    post:
+      tags: [Auth & Password Reset]
+      summary: Revoke session / refresh tokens
+      responses:
+        '200':
+          description: Logged out
+
+  /auth/me:
+    get:
+      tags: [Auth & Password Reset]
+      summary: Retrieve current authenticated session profile
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Active user profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/UserSession'
+
+  /auth/forgot-password:
+    post:
+      tags: [Auth & Password Reset]
+      summary: Request 6-digit password reset OTP via server email/SMS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier]
+              properties:
+                identifier: { type: string }
+      responses:
+        '200':
+          description: OTP initiated (privacy-safe generic response even if unknown email)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  maskedEmail: { type: string }
+                  sessionToken: { type: string }
+                  expiresAt: { type: string, format: date-time }
+                  resendAvailableAt: { type: string, format: date-time }
+                  maxAttempts: { type: integer, example: 5 }
+                  message: { type: string }
+
+  /auth/verify-otp:
+    post:
+      tags: [Auth & Password Reset]
+      summary: Verify 6-digit OTP and issue single-use reset token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, otp]
+              properties:
+                identifier: { type: string }
+                otp: { type: string }
+                sessionToken: { type: string }
+      responses:
+        '200':
+          description: OTP verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resetToken: { type: string }
+                  email: { type: string }
+                  maskedEmail: { type: string }
+        '400':
+          description: Invalid or expired OTP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /auth/reset-password:
+    post:
+      tags: [Auth & Password Reset]
+      summary: Set new password using verified single-use resetToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resetToken, newPassword, confirmPassword]
+              properties:
+                resetToken: { type: string }
+                email: { type: string }
+                newPassword: { type: string }
+                confirmPassword: { type: string }
+      responses:
+        '200':
+          description: Password updated
+
+  /workspace/bootstrap:
+    get:
+      tags: [Workspace]
+      summary: Hydrate all role-scoped operational collections in one call
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: query
+          name: department
+          schema: { type: string }
+      responses:
+        '200':
+          description: Complete workspace snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  facultyDirectory:
+                    type: array
+                    items: { $ref: '#/components/schemas/DirectoryMember' }
+                  timetables:
+                    type: array
+                    items: { $ref: '#/components/schemas/TimetableEntry' }
+                  leaveApplications:
+                    type: array
+                    items: { $ref: '#/components/schemas/LeaveApplication' }
+                  coverRequests:
+                    type: array
+                    items: { $ref: '#/components/schemas/CoverRequest' }
+                  coverAssignments:
+                    type: array
+                    items: { $ref: '#/components/schemas/CoverAssignment' }
+                  approvalHistory:
+                    type: array
+                    items: { $ref: '#/components/schemas/ApprovalHistoryEntry' }
+                  notifications:
+                    type: array
+                    items: { $ref: '#/components/schemas/NotificationItem' }
+                  deletedDirectoryIds:
+                    type: array
+                    items: { type: string }
+
+  /leaves:
+    get:
+      tags: [Leaves & Approvals]
+      summary: List leave applications and associated cover/history slices
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: query
+          name: facultyId
+          schema: { type: string }
+        - in: query
+          name: department
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string }
+        - in: query
+          name: semesterId
+          schema: { type: string }
+      responses:
+        '200':
+          description: Leave list
+    post:
+      tags: [Leaves & Approvals]
+      summary: Create a new Leave Draft (JSON or multipart/form-data when attachment present)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [leaveDate, leaveType, reason]
+              properties:
+                leaveDate: { type: string, format: date }
+                leaveEndDate: { type: string, format: date }
+                leaveType: { $ref: '#/components/schemas/LeaveCategory' }
+                reason: { type: string }
+                supportingDocName: { type: string, nullable: true }
+                salaryDeductionAcknowledged: { type: boolean }
+                timetableSemester: { type: string, nullable: true }
+          multipart/form-data:
+            schema:
+              type: object
+              required: [leaveDate, leaveType, reason]
+              properties:
+                leaveDate: { type: string, format: date }
+                leaveEndDate: { type: string, format: date }
+                leaveType: { $ref: '#/components/schemas/LeaveCategory' }
+                reason: { type: string }
+                salaryDeductionAcknowledged: { type: boolean }
+                timetableSemester: { type: string }
+                supportingFile: { type: string, format: binary }
+      responses:
+        '201':
+          description: Leave draft created with extracted affectedClasses
+
+  /leaves/balances/{facultyId}:
+    get:
+      tags: [Leaves & Approvals]
+      summary: Retrieve 6-day CL and 8-day SCL semester balances
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: facultyId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: semesterId
+          schema: { type: string }
+      responses:
+        '200':
+          description: Authoritative CL & SCL balances
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cl: { $ref: '#/components/schemas/LeaveBalanceSummary' }
+                  scl: { $ref: '#/components/schemas/LeaveBalanceSummary' }
+
+  /leaves/{leaveApplicationId}:
+    patch:
+      tags: [Leaves & Approvals]
+      summary: Update a Returned for Modification leave application before resubmission
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: leaveApplicationId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                leaveType: { $ref: '#/components/schemas/LeaveCategory' }
+                leaveDate: { type: string, format: date }
+                leaveEndDate: { type: string, format: date }
+                reason: { type: string }
+                salaryDeductionAcknowledged: { type: boolean }
+                timetableSemester: { type: string }
+      responses:
+        '200':
+          description: Application updated
+
+  /leaves/{leaveApplicationId}/submit:
+    post:
+      tags: [Leaves & Approvals]
+      summary: Submit covered leave to HOD (or directly to Principal for Teaching HOD self-leave)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: leaveApplicationId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Application submitted into approval pipeline
+
+  /leaves/{leaveApplicationId}/withdraw:
+    post:
+      tags: [Leaves & Approvals]
+      summary: Withdraw pending/draft application or cancel approved leave (recalculates CL/SCL & releases covers)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: leaveApplicationId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Application withdrawn or cancelled
+
+  /leaves/{leaveApplicationId}/hod-review:
+    post:
+      tags: [Leaves & Approvals]
+      summary: HOD Departmental action (Forwarded to Principal, Returned for Modification, Rejected)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: leaveApplicationId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [Forwarded to Principal, Returned for Modification, Rejected]
+                remarks: { type: string }
+      responses:
+        '200':
+          description: HOD decision recorded
+
+  /leaves/{leaveApplicationId}/principal-review:
+    post:
+      tags: [Leaves & Approvals]
+      summary: Principal final institutional action
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: leaveApplicationId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [Approved by Principal, Returned for Modification, Rejected by Principal]
+                remarks: { type: string }
+      responses:
+        '200':
+          description: Principal decision recorded and CL/SCL snapshots finalized
+
+  /covers/requests:
+    post:
+      tags: [Class Covers]
+      summary: Send peer substitute cover request for an affected class slot
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [leaveApplicationId, classSlotId, substituteId]
+              properties:
+                leaveApplicationId: { type: string }
+                classSlotId: { type: string }
+                substituteId: { type: string }
+      responses:
+        '201':
+          description: Cover request created
+
+  /covers/requests/{requestId}/respond:
+    post:
+      tags: [Class Covers]
+      summary: Substitute Faculty accepts or declines an incoming cover request
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [Accepted, Declined]
+      responses:
+        '200':
+          description: Cover response applied
+
+  /timetable:
+    get:
+      tags: [Timetable]
+      summary: List timetable entries
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Array of timetable entries
+    post:
+      tags: [Timetable]
+      summary: Create a timetable entry (HOD only)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TimetableEntry' }
+      responses:
+        '201':
+          description: Entry created
+
+  /timetable/{entryId}:
+    patch:
+      tags: [Timetable]
+      summary: Update a timetable entry (HOD only)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: entryId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Entry updated
+    delete:
+      tags: [Timetable]
+      summary: Delete a timetable entry (HOD only)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: entryId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Entry deleted
+
+  /timetable/import:
+    post:
+      tags: [Timetable]
+      summary: Bulk import validated Excel timetable entries (append or replace mode)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [department, entries, mode]
+              properties:
+                department: { type: string }
+                mode: { type: string, enum: [append, replace] }
+                entries:
+                  type: array
+                  items: { $ref: '#/components/schemas/TimetableEntry' }
+      responses:
+        '200':
+          description: Imported count summary
+
+  /directory:
+    get:
+      tags: [Directory]
+      summary: List faculty & HOD directory records
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Directory list
+    post:
+      tags: [Directory]
+      summary: Create new Faculty, Intern, Staff, or HOD account
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '201':
+          description: Created user account + directory entry
+
+  /directory/{memberId}:
+    patch:
+      tags: [Directory]
+      summary: Update directory member details / activate Pending Employee ID
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: memberId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Directory record updated
+    delete:
+      tags: [Directory]
+      summary: Delete user account & directory record (protected primary HOD/Principal blocked)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: memberId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Member removed
+
+  /directory/{memberId}/password:
+    patch:
+      tags: [Directory]
+      summary: HOD/Principal sets or resets password for directory member
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: memberId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newPassword]
+              properties:
+                newPassword: { type: string }
+                employeeId: { type: string }
+                email: { type: string, format: email }
+      responses:
+        '200':
+          description: Password updated
+
+  /directory/restore:
+    post:
+      tags: [Directory]
+      summary: Restore soft-deleted accounts in directory
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Accounts restored
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: List notifications for active user
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Array of notifications
+
+  /notifications/{notificationId}/read:
+    patch:
+      tags: [Notifications]
+      summary: Mark a notification as read
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: notificationId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Marked read
+
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Mark all notifications for recipient as read
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: All marked read
+
+  /events:
+    get:
+      tags: [Events]
+      summary: Server-Sent Events (SSE) push stream for live workspace updates
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: text/event-stream emitting `leave.updated`, `cover.updated`, `notification.created`, `timetable.updated`, `directory.updated`

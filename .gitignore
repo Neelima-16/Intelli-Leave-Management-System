@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build output & caches
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# Environment secrets (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# OS, Editor & Office lock files
+.DS_Store
+Thumbs.db
+~$*
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Local agent/graph caches
+graphify-out/

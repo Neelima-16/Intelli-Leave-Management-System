@@ -1,0 +1,178 @@
+.access-denied {
+  min-height: 100dvh;
+  background: linear-gradient(155deg, #041022 0%, #0a2240 55%, #07172d 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+}
+
+.access-denied__card {
+  width: 100%;
+  max-width: 560px;
+  background-color: #fdfaf2;
+  border: 1px solid rgba(201, 162, 39, 0.45);
+  border-top: 4px solid #b91c1c;
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-curve);
+  padding: 36px 32px;
+  text-align: center;
+  color: #1e293b;
+  box-shadow: 0 24px 56px rgba(2, 8, 18, 0.55);
+}
+
+.access-denied__icon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.access-denied__eyebrow {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #b91c1c;
+  margin-bottom: 8px;
+}
+
+.access-denied__title {
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: #0a2540;
+  margin-bottom: 10px;
+}
+
+.access-denied__message {
+  font-size: 0.94rem;
+  color: #475569;
+  line-height: 1.65;
+  margin-bottom: 22px;
+}
+
+.access-denied__meta {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-sm);
+  corner-shape: var(--corner-curve);
+  padding: 14px 16px;
+  margin-bottom: 24px;
+  font-size: 0.85rem;
+  color: #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.access-denied__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.access-denied__primary {
+  padding: 11px 20px;
+  border-radius: var(--radius-sm);
+  corner-shape: var(--corner-curve);
+  background-color: #0d9488;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.access-denied__primary:hover {
+  background-color: #0f766e;
+}
+
+.access-denied__secondary {
+  padding: 11px 18px;
+  border-radius: var(--radius-sm);
+  corner-shape: var(--corner-curve);
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #0f2544;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.access-denied__secondary:hover {
+  background-color: #f1f5f9;
+}
+
+/* Strict Dark Mode Institutional Palette */
+html.dark .access-denied {
+  background: #0F172A;
+}
+
+html.dark .access-denied__card {
+  background-color: #1E293B;
+  border-color: #334155;
+  border-top-color: #FDA4AF;
+  color: #F8FAFC;
+  box-shadow: none;
+}
+
+html.dark .access-denied__icon {
+  background-color: #0F172A;
+  border-color: #FDA4AF;
+  color: #FDA4AF;
+}
+
+html.dark .access-denied__eyebrow {
+  color: #FDA4AF;
+}
+
+html.dark .access-denied__title {
+  color: #F8FAFC;
+}
+
+html.dark .access-denied__message {
+  color: #94A3B8;
+}
+
+html.dark .access-denied__meta {
+  background-color: #0F172A;
+  border-color: #334155;
+  color: #94A3B8;
+}
+
+html.dark .access-denied__meta strong {
+  color: #F8FAFC;
+}
+
+html.dark .access-denied__primary {
+  background-color: #38BDF8;
+  color: #0F172A;
+}
+
+html.dark .access-denied__primary:hover {
+  background-color: #7DD3FC;
+}
+
+html.dark .access-denied__secondary {
+  background-color: #0F172A;
+  border-color: #334155;
+  color: #F8FAFC;
+}
+
+html.dark .access-denied__secondary:hover {
+  background-color: #1E293B;
+  border-color: #38BDF8;
+  color: #38BDF8;
+}

@@ -1,0 +1,226 @@
+// Demonstration-only mock metrics and records for Phase 2 dashboards.
+// No live backend or database persistence is connected in Phase 2.
+
+export const FACULTY_MOCK_DATA = {
+  stats: [
+    { id: 'total', label: 'Total Leave Applications', value: '12', note: 'Academic Year 2026–27', tone: 'navy' },
+    { id: 'pending', label: 'Pending Leave Requests', value: '2', note: 'Awaiting review', tone: 'sky' },
+    { id: 'approved', label: 'Approved Leaves', value: '9', note: 'Sanctioned by Principal', tone: 'teal' },
+    { id: 'rejected', label: 'Rejected Leaves', value: '1', note: 'Insufficient cover', tone: 'rose' },
+  ],
+  coverStatus: [
+    {
+      id: 'CV-204',
+      subject: 'Operating Systems (III CSE-A)',
+      date: '14 Dec 2026 · Period 2',
+      substitute: 'Prof. R. Karthik',
+      status: 'Confirmed',
+      tone: 'approved',
+    },
+    {
+      id: 'CV-205',
+      subject: 'DBMS Lab (II CSE-B)',
+      date: '15 Dec 2026 · Periods 5–6',
+      substitute: 'Ms. P. Deepika',
+      status: 'Awaiting Peer',
+      tone: 'pending',
+    },
+  ],
+  incomingCoverRequests: [
+    {
+      id: 'IN-118',
+      requestedBy: 'Dr. M. Praveen Kumar',
+      subject: 'Computer Networks (III CSE-B)',
+      slot: '16 Dec 2026 · Period 3',
+      status: 'Pending Response',
+      tone: 'pending',
+    },
+    {
+      id: 'IN-114',
+      requestedBy: 'Mrs. K. Swapna',
+      subject: 'Software Engineering (II CSE-A)',
+      slot: '12 Dec 2026 · Period 4',
+      status: 'Accepted',
+      tone: 'approved',
+    },
+  ],
+  recentApplications: [
+    {
+      id: 'LV-2026-041',
+      type: 'Academic Leave',
+      dates: '14 Dec – 15 Dec 2026',
+      cover: '1 Confirmed · 1 Pending',
+      status: 'Pending HOD Review',
+      tone: 'pending',
+    },
+    {
+      id: 'LV-2026-036',
+      type: 'Casual Leave',
+      dates: '04 Dec 2026',
+      cover: 'All Periods Covered',
+      status: 'Pending Principal Approval',
+      tone: 'info',
+    },
+    {
+      id: 'LV-2026-029',
+      type: 'On-Duty (FDP)',
+      dates: '19 Nov – 20 Nov 2026',
+      cover: 'All Periods Covered',
+      status: 'Approved',
+      tone: 'approved',
+    },
+    {
+      id: 'LV-2026-021',
+      type: 'Casual Leave',
+      dates: '02 Nov 2026',
+      cover: 'Unassigned',
+      status: 'Rejected',
+      tone: 'rejected',
+    },
+  ],
+  notifications: [
+    {
+      id: 'N-1',
+      title: 'Class cover confirmed by Prof. R. Karthik',
+      detail: 'Operating Systems (14 Dec, Period 2) has been accepted.',
+      time: '2 hours ago',
+    },
+    {
+      id: 'N-2',
+      title: 'Application LV-2026-036 forwarded to Principal',
+      detail: 'HOD CSE verified timetable coverage and endorsed your request.',
+      time: 'Yesterday',
+    },
+    {
+      id: 'N-3',
+      title: 'Incoming class-cover request from Dr. M. Praveen Kumar',
+      detail: 'Requested coverage for Computer Networks on 16 Dec (Period 3).',
+      time: '2 days ago',
+    },
+  ],
+};
+
+export const HOD_MOCK_DATA = {
+  stats: [
+    { id: 'total', label: 'Total Department Leave Requests', value: '28', note: 'CSE Department · Semester', tone: 'navy' },
+    { id: 'pending', label: 'Pending HOD Review', value: '5', note: 'Requires departmental action', tone: 'sky' },
+    { id: 'approved', label: 'Approved Requests', value: '19', note: 'Endorsed to Principal', tone: 'teal' },
+    { id: 'rejected', label: 'Rejected Requests', value: '2', note: 'Declined at dept level', tone: 'rose' },
+    { id: 'returned', label: 'Returned for Modification', value: '2', note: 'Cover revision requested', tone: 'slate' },
+  ],
+  coverVerificationQueue: [
+    {
+      id: 'LV-2026-041',
+      faculty: 'Ms. Ch. Sai Sirisha',
+      sessions: '2 Sessions (14–15 Dec)',
+      coverState: '1 of 2 Peers Confirmed',
+      tone: 'pending',
+    },
+    {
+      id: 'LV-2026-042',
+      faculty: 'Mr. Y. Siva Prasad',
+      sessions: '3 Sessions (17 Dec)',
+      coverState: 'All 3 Peers Confirmed',
+      tone: 'approved',
+    },
+    {
+      id: 'LV-2026-043',
+      faculty: 'Ms. M. Madhavi',
+      sessions: '1 Lab Batch (18 Dec)',
+      coverState: 'Substitute Pending',
+      tone: 'rejected',
+    },
+  ],
+  recentFacultyRequests: [
+    {
+      id: 'LV-2026-041',
+      faculty: 'Ms. Ch. Sai Sirisha',
+      type: 'Academic Leave',
+      dates: '14 Dec – 15 Dec 2026',
+      cover: 'Partial (1/2)',
+      status: 'Pending HOD Review',
+      tone: 'pending',
+    },
+    {
+      id: 'LV-2026-042',
+      faculty: 'Mr. Y. Siva Prasad',
+      type: 'Casual Leave',
+      dates: '17 Dec 2026',
+      cover: 'Verified (3/3)',
+      status: 'Pending HOD Review',
+      tone: 'pending',
+    },
+    {
+      id: 'LV-2026-039',
+      faculty: 'Mr. Sd. Yasin',
+      type: 'Medical Leave',
+      dates: '10 Dec – 11 Dec 2026',
+      cover: 'Verified (4/4)',
+      status: 'Returned for Modification',
+      tone: 'info',
+    },
+    {
+      id: 'LV-2026-036',
+      faculty: 'Ms. M. Prasanthi',
+      type: 'Casual Leave',
+      dates: '04 Dec 2026',
+      cover: 'Verified (2/2)',
+      status: 'Forwarded to Principal',
+      tone: 'approved',
+    },
+  ],
+};
+
+export const PRINCIPAL_MOCK_DATA = {
+  stats: [
+    { id: 'forwarded', label: 'Total Requests Forwarded by HOD', value: '42', note: 'Across all departments', tone: 'navy' },
+    { id: 'pending', label: 'Pending Final Approval', value: '6', note: 'Awaiting Principal sanction', tone: 'sky' },
+    { id: 'approved', label: 'Approved Requests', value: '33', note: 'Final sanction issued', tone: 'teal' },
+    { id: 'rejected', label: 'Rejected Requests', value: '3', note: 'Declined at executive review', tone: 'rose' },
+  ],
+  departmentOverview: [
+    { department: 'Computer Science & Engg. (CSE)', forwarded: 14, pending: 2, approved: 11, rejected: 1 },
+    { department: 'Electronics & Comm. Engg. (ECE)', forwarded: 10, pending: 2, approved: 8, rejected: 0 },
+    { department: 'Electrical & Electronics (EEE)', forwarded: 7, pending: 1, approved: 5, rejected: 1 },
+    { department: 'Mechanical Engineering (MECH)', forwarded: 6, pending: 1, approved: 5, rejected: 0 },
+    { department: 'MBA & MCA', forwarded: 5, pending: 0, approved: 4, rejected: 1 },
+  ],
+  recentRecommendations: [
+    {
+      id: 'LV-2026-036',
+      faculty: 'Ms. M. Prasanthi',
+      department: 'CSE',
+      dates: '04 Dec 2026',
+      hodRemark: 'Class cover verified; recommended',
+      status: 'Pending Final Approval',
+      tone: 'pending',
+    },
+    {
+      id: 'LV-2026-038',
+      faculty: 'Prof. K. Subba Rao',
+      department: 'ECE',
+      dates: '16 Dec – 17 Dec 2026',
+      hodRemark: 'Lab schedule adjusted; endorsed',
+      status: 'Pending Final Approval',
+      tone: 'pending',
+    },
+    {
+      id: 'LV-2026-033',
+      faculty: 'Dr. L. Prasanna',
+      department: 'EEE',
+      dates: '08 Dec 2026',
+      hodRemark: 'Academic workshop duty verified',
+      status: 'Approved',
+      tone: 'approved',
+    },
+    {
+      id: 'LV-2026-030',
+      faculty: 'Mr. T. Rajesh',
+      department: 'CSE',
+      dates: '01 Dec – 02 Dec 2026',
+      hodRemark: 'Forwarded with staffing note',
+      status: 'Rejected',
+      tone: 'rejected',
+    },
+  ],
+};

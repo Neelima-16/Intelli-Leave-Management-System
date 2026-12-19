@@ -1,0 +1,242 @@
+/* Carousel Depth Workflow Showcase */
+.workflow-depth-carousel {
+  max-width: 1080px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.workflow-depth-stage {
+  position: relative;
+  min-height: 290px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  padding: 20px 12px;
+}
+
+.timeline-node {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--grad-action-primary);
+  color: var(--accent-contrast);
+  font-size: 0.82rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--glass-rim);
+}
+
+.timeline-card {
+  position: relative;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  corner-shape: var(--corner-curve);
+  padding: 24px 24px 22px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.workflow-depth-card {
+  /* Size the stage to the tallest step, including wrapped text. */
+  grid-area: 1 / 1;
+  width: min(360px, 100%);
+  cursor: pointer;
+  transform: translate3d(calc(var(--slot-rel, 0) * 356px), 0, 0) scale(1);
+  transition:
+    transform 280ms var(--ease-out),
+    opacity 220ms var(--ease-out),
+    border-color 150ms ease;
+}
+
+.workflow-depth-card--center {
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  background-color: #ffffff;
+  border-color: var(--accent);
+  box-shadow: var(--shadow-lg);
+}
+
+html.dark .workflow-depth-card--center {
+  background-color: #1E293B;
+  box-shadow: var(--glass-rim), 0 18px 40px rgba(2, 6, 23, 0.55);
+}
+
+.workflow-depth-card--near {
+  transform: translate3d(calc(var(--slot-rel, 0) * 356px), 0, 0) scale(0.86);
+  opacity: 0.65;
+}
+
+.workflow-depth-card--far {
+  transform: translate3d(calc(var(--slot-rel, 0) * 520px), 0, 0) scale(0.76);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.workflow-depth-card__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  position: relative;
+}
+
+.timeline-card__actor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.timeline-card__title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.timeline-card__desc {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.62;
+}
+
+.workflow-depth-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.workflow-depth-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-color);
+  background-color: var(--card-bg);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--transition-base), color var(--transition-base), background-color var(--transition-base);
+}
+
+.workflow-depth-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.workflow-depth-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.workflow-depth-dot {
+  position: relative;
+  min-width: 34px;
+  height: 30px;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-color);
+  background: var(--card-surface);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms var(--ease-out);
+}
+
+.workflow-depth-dot::before {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.workflow-depth-dot:active {
+  transform: scale(0.97);
+}
+
+.workflow-depth-dot--active {
+  background: var(--grad-action-primary);
+  border-color: transparent;
+  color: var(--accent-contrast);
+}
+
+/* Bottom Compact Sequence Summary Strip */
+.workflow-summary-strip {
+  max-width: 980px;
+  margin: 28px auto 0;
+  padding: 14px 20px;
+  background-color: var(--card-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  corner-shape: var(--corner-curve);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.workflow-summary-step {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.84rem;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color var(--transition-base), color var(--transition-base);
+}
+
+.workflow-summary-step--active {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.workflow-summary-strip__arrow {
+  color: var(--accent);
+}
+
+@media (max-width: 860px) {
+  .workflow-depth-stage {
+    min-height: 240px;
+  }
+
+  .workflow-depth-card--near {
+    transform: translate3d(calc(var(--slot-rel, 0) * 160px), 0, 0) scale(0.84);
+    opacity: 0.14;
+    pointer-events: none;
+  }
+
+  .workflow-depth-card--far {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(calc(var(--slot-rel, 0) * 200px), 0, 0) scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-depth-card {
+    transition-duration: 0.08s;
+    filter: none !important;
+  }
+}
