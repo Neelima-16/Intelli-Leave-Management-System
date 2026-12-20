@@ -1,0 +1,29 @@
+name: Stage Feature
+description: Track a backend or integration feature for a roadmap stage (1 feature = 1 branch = 1 PR).
+title: "feat(stage-<N>): "
+labels: ["type:feature"]
+body:
+  - type: input
+    id: stage
+    attributes:
+      label: Roadmap Stage
+      placeholder: "Stage 1–8"
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Feature Scope & Routes
+      description: List endpoints, DB tables, and business rules covered.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      value: |
+        - [ ] Matches `docs/api/openapi.yaml` and `docs/BACKEND_API_CONTRACT.md`
+        - [ ] Unit/integration tests added and passing
+        - [ ] No forbidden files staged (`graphify-out/`, `.env*`, `uploads/`)
+    validations:
+      required: true

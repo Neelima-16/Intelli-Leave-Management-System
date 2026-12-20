@@ -1,0 +1,37 @@
+name: Bug / Contract Fix
+description: Report a bug, regression, security issue, or OpenAPI/frontend contract drift (1 fix = 1 issue = 1 branch = 1 PR).
+title: "fix(<scope>): "
+labels: ["type:fix"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Clear description of the bug or contract drift.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Exact commands, route calls, or UI steps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs Actual Behavior
+      placeholder: "- Expected:\n- Actual:"
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      value: |
+        - [ ] Root cause fixed with minimal diff
+        - [ ] Regression test or schema validation check added
+        - [ ] PR links this issue with `Closes #<issue-number>`
+        - [ ] Build & tests pass
+    validations:
+      required: true
