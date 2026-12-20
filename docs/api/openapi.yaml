@@ -894,6 +894,53 @@ paths:
         '200':
           description: Principal decision recorded and CL/SCL snapshots finalized
 
+  /covers/recommendations:
+    get:
+      tags: [Class Covers]
+      summary: Rank conflict-free same-department substitute recommendations (3-tier priority)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: query
+          name: leaveDate
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: startTime
+          required: true
+          schema: { type: string, example: "09:00" }
+        - in: query
+          name: endTime
+          required: true
+          schema: { type: string, example: "10:00" }
+        - in: query
+          name: section
+          schema: { type: string }
+        - in: query
+          name: subject
+          schema: { type: string }
+        - in: query
+          name: semester
+          schema: { type: string }
+      responses:
+        '200':
+          description: Ranked conflict-free substitute faculty list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    employeeId: { type: string }
+                    name: { type: string }
+                    department: { type: string }
+                    priorityTier:
+                      type: integer
+                      enum: [1, 2, 3]
+                    priorityLabel: { type: string }
+
   /covers/requests:
     post:
       tags: [Class Covers]
@@ -942,6 +989,41 @@ paths:
       responses:
         '200':
           description: Cover response applied
+
+  /covers/verify/{leaveApplicationId}:
+    get:
+      tags: [Class Covers]
+      summary: Re-verify live cover integrity for a leave application against current timetables
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: leaveApplicationId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Cover integrity audit result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [isValid, issues, slots]
+                properties:
+                  isValid: { type: boolean }
+                  issues:
+                    type: array
+                    items: { type: string }
+                  slots:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        classSlotId: { type: string }
+                        status: { type: string }
+                        substituteId: { type: string, nullable: true }
+                        conflictReason: { type: string, nullable: true }
 
   /timetable:
     get:
