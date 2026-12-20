@@ -12,13 +12,20 @@ export interface AuthenticatedRequest extends Request {
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const CSRF_EXEMPT_PATHS = new Set([
+  '/api/v1/auth/login',
+  '/api/v1/auth/forgot-password',
+  '/api/v1/auth/verify-otp',
+  '/api/v1/auth/reset-password',
+  '/api/v1/support/inquiries',
+]);
 
 export function verifyCsrf(
   req: Request,
   _res: Response,
   next: NextFunction
 ): void {
-  if (SAFE_METHODS.has(req.method.toUpperCase())) {
+  if (SAFE_METHODS.has(req.method.toUpperCase()) || CSRF_EXEMPT_PATHS.has(req.path)) {
     next();
     return;
   }
