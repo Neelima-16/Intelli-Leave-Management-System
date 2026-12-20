@@ -47,7 +47,7 @@ export async function requireAuth(
   const authHeader = req.headers.authorization || '';
   let token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 
-  if (!token && req.path === '/events' && typeof req.query.token === 'string') {
+  if (!token && (req.baseUrl === '/api/v1/events' || req.path === '/events') && typeof req.query.token === 'string') {
     token = req.query.token;
   }
 
