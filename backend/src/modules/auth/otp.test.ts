@@ -69,6 +69,20 @@ describe('OTP password reset flow', () => {
     });
     const oldRefresh = loginBefore.body.refreshToken;
 
+    // Immediate resend inside 30s cooldown must not create a new OTP session
+    const countBefore = await prisma.otpSession.count({ where: { userId: testUserId } });
+    const throttled = await request(app).post('/api/v1/auth/forgot-password').send({
+      identifier: testEmail,
+    });
+    expect(throttled.status).toBe(200);
+    expect(await prisma.otpSession.count({ where: { userId: testUserId } })).toBe(countBefore);
+
+    // Expire prior cooldown so this test can request a fresh OTP
+    await prisma.otpSession.updateMany({
+      where: { userId: testUserId },
+      data: { resendAvailableAt: new Date(Date.now() - 1000) },
+    });
+
     const forgot = await request(app).post('/api/v1/auth/forgot-password').send({
       identifier: testEmail,
     });

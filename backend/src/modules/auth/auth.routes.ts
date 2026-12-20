@@ -221,20 +221,30 @@ authRouter.post('/forgot-password', async (req, res, next) => {
     const maskedEmail = maskEmailAddress(user?.email || identifier);
 
     if (user && user.accountStatus === 'Active') {
-      const otp = generateSecureOtp();
-      await prisma.otpSession.create({
-        data: {
+      const recentActive = await prisma.otpSession.findFirst({
+        where: {
           userId: user.id,
-          identifier: identifier.toLowerCase(),
-          sessionToken,
-          otpHash: sha256(otp),
-          attempts: 0,
-          expiresAt,
-          resendAvailableAt,
+          consumedAt: null,
+          resendAvailableAt: { gt: now },
         },
+        orderBy: { createdAt: 'desc' },
       });
-      if (env.NODE_ENV !== 'production') {
-        console.log(`[DEV OTP] ${user.email}: ${otp}`);
+      if (!recentActive) {
+        const otp = generateSecureOtp();
+        await prisma.otpSession.create({
+          data: {
+            userId: user.id,
+            identifier: identifier.toLowerCase(),
+            sessionToken,
+            otpHash: sha256(otp),
+            attempts: 0,
+            expiresAt,
+            resendAvailableAt,
+          },
+        });
+        if (env.NODE_ENV !== 'production') {
+          console.log(`[DEV OTP] ${user.email}: ${otp}`);
+        }
       }
     }
 
