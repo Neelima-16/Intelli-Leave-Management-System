@@ -1,6 +1,6 @@
 import 'dotenv/config';
-import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { prisma } from '../src/lib/prisma.js';
 // @ts-expect-error -- reusing canonical ESM seed fixtures directly from frontend
 import { MOCK_USERS } from '../../src/data/mockUsers.js';
 import {
@@ -14,7 +14,6 @@ import {
   // @ts-expect-error -- reusing canonical ESM seed fixtures directly from frontend
 } from '../../src/data/institutionalData.js';
 
-const prisma = new PrismaClient();
 const PROTECTED_IDS = new Set(['usr-pri-001', 'usr-hod-1382']);
 
 async function main() {
