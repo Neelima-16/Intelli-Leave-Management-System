@@ -33,3 +33,7 @@ Thumbs.db
 graphify-out/
 
 .agents/
+
+# Backend runtime artifacts
+backend/uploads/
+backend/dist/

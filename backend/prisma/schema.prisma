@@ -1,0 +1,273 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String    @id
+  employeeId         String    @unique @map("employee_id")
+  email              String    @unique
+  passwordHash       String    @map("password_hash")
+  name               String
+  designation        String
+  primaryRole        String    @map("primary_role")
+  roles              Json
+  isTeachingHod      Boolean   @default(false) @map("is_teaching_hod")
+  department         String?
+  assignedSubjects   Json      @map("assigned_subjects")
+  assignedSections   Json      @map("assigned_sections")
+  isProtectedPrimary Boolean   @default(false) @map("is_protected_primary")
+  accountStatus      String    @default("Active") @map("account_status")
+  deletedAt          DateTime? @map("deleted_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  refreshTokens RefreshToken[]
+  otpSessions   OtpSession[]
+  resetTokens   ResetToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model OtpSession {
+  id                String    @id @default(cuid())
+  userId            String    @map("user_id")
+  identifier        String
+  sessionToken      String    @unique @map("session_token")
+  otpHash           String    @map("otp_hash")
+  attempts          Int       @default(0)
+  expiresAt         DateTime  @map("expires_at")
+  resendAvailableAt DateTime  @map("resend_available_at")
+  consumedAt        DateTime? @map("consumed_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("otp_sessions")
+}
+
+model ResetToken {
+  id         String    @id @default(cuid())
+  userId     String    @map("user_id")
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("reset_tokens")
+}
+
+model FacultyDirectory {
+  id                   String    @id
+  authAccountId        String?   @map("auth_account_id")
+  employeeId           String?   @map("employee_id")
+  name                 String
+  email                String?
+  department           String
+  role                 String    @default("Faculty")
+  roles                Json
+  isTeachingHod        Boolean   @default(false) @map("is_teaching_hod")
+  designation          String
+  assignedSubjects     Json      @map("assigned_subjects")
+  assignedSections     Json      @map("assigned_sections")
+  expertise            Json
+  accountStatus        String    @default("Active") @map("account_status")
+  employmentStatus     String    @default("Active") @map("employment_status")
+  hasMissingEmployeeId Boolean   @default(false) @map("has_missing_employee_id")
+  deletedAt            DateTime? @map("deleted_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  @@index([department])
+  @@index([employeeId])
+  @@map("faculty_directory")
+}
+
+model TimetableEntry {
+  id          String   @id
+  employeeId  String   @map("employee_id")
+  facultyName String   @map("faculty_name")
+  department  String
+  day         String
+  period      Int?
+  startTime   String   @map("start_time")
+  endTime     String   @map("end_time")
+  subject     String
+  className   String   @map("class_name")
+  room        String?
+  yearOfStudy String?  @map("year_of_study")
+  semester    String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([department, day, semester])
+  @@index([employeeId, day])
+  @@map("timetables")
+}
+
+model LeaveApplication {
+  id                          String    @id
+  facultyId                   String    @map("faculty_id")
+  facultyName                 String    @map("faculty_name")
+  department                  String
+  leaveDate                   String    @map("leave_date")
+  leaveEndDate                String?   @map("leave_end_date")
+  durationDays                Int       @default(1) @map("duration_days")
+  semesterId                  String    @map("semester_id")
+  semesterLabel               String?   @map("semester_label")
+  timetableSemester           String?   @map("timetable_semester")
+  leaveType                   String    @map("leave_type")
+  reason                      String
+  supportingDocName           String?   @map("supporting_doc_name")
+  supportingDocPath           String?   @map("supporting_doc_path")
+  salaryDeductionAcknowledged Boolean   @default(false) @map("salary_deduction_acknowledged")
+  clEntitlementSnapshot       Json?     @map("cl_entitlement_snapshot")
+  sclEntitlementSnapshot      Json?     @map("scl_entitlement_snapshot")
+  approvalStatus              String    @map("approval_status")
+  approvalStage               String?   @map("approval_stage")
+  requiresIndependentReview   Boolean   @default(false) @map("requires_independent_review")
+  hodDecision                 String?   @map("hod_decision")
+  hodRemarks                  String    @default("") @map("hod_remarks")
+  hodActionBy                 String?   @map("hod_action_by")
+  hodActionAt                 DateTime? @map("hod_action_at")
+  principalDecision           String?   @map("principal_decision")
+  principalRemarks            String    @default("") @map("principal_remarks")
+  principalActionBy           String?   @map("principal_action_by")
+  principalActionAt           DateTime? @map("principal_action_at")
+  createdAt                   DateTime  @default(now()) @map("created_at")
+  updatedAt                   DateTime  @updatedAt @map("updated_at")
+
+  affectedSlots    AffectedSlot[]
+  coverRequests    CoverRequest[]
+  coverAssignments CoverAssignment[]
+  approvalHistory  ApprovalHistory[]
+
+  @@index([facultyId, semesterId])
+  @@index([department, approvalStatus])
+  @@map("leave_applications")
+}
+
+model AffectedSlot {
+  id                 String  @id
+  leaveApplicationId String  @map("leave_application_id")
+  timetableEntryId   String? @map("timetable_entry_id")
+  date               String
+  period             Int?
+  startTime          String  @map("start_time")
+  endTime            String  @map("end_time")
+  className          String  @map("class_name")
+  subject            String
+  room               String?
+  yearOfStudy        String? @map("year_of_study")
+  semester           String?
+
+  leaveApplication LeaveApplication @relation(fields: [leaveApplicationId], references: [id], onDelete: Cascade)
+
+  @@index([leaveApplicationId])
+  @@map("affected_slots")
+}
+
+model CoverRequest {
+  id                 String    @id
+  leaveApplicationId String    @map("leave_application_id")
+  classSlotId        String    @map("class_slot_id")
+  leaveDate          String    @map("leave_date")
+  period             Int?
+  startTime          String    @map("start_time")
+  endTime            String    @map("end_time")
+  className          String    @map("class_name")
+  subject            String
+  department         String
+  requesterId        String    @map("requester_id")
+  requesterName      String    @map("requester_name")
+  substituteId       String    @map("substitute_id")
+  substituteName     String    @map("substitute_name")
+  status             String    @default("Pending")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  respondedAt        DateTime? @map("responded_at")
+
+  leaveApplication LeaveApplication @relation(fields: [leaveApplicationId], references: [id], onDelete: Cascade)
+
+  @@index([substituteId, status])
+  @@index([leaveApplicationId])
+  @@map("cover_requests")
+}
+
+model CoverAssignment {
+  id                 String   @id
+  leaveApplicationId String   @map("leave_application_id")
+  classSlotId        String   @map("class_slot_id")
+  leaveDate          String   @map("leave_date")
+  period             Int?
+  startTime          String   @map("start_time")
+  endTime            String   @map("end_time")
+  className          String   @map("class_name")
+  subject            String
+  substituteId       String   @map("substitute_id")
+  substituteName     String   @map("substitute_name")
+  assignedAt         DateTime @default(now()) @map("assigned_at")
+
+  leaveApplication LeaveApplication @relation(fields: [leaveApplicationId], references: [id], onDelete: Cascade)
+
+  @@index([substituteId, leaveDate])
+  @@index([leaveApplicationId])
+  @@map("cover_assignments")
+}
+
+model ApprovalHistory {
+  id                 String   @id
+  leaveApplicationId String   @map("leave_application_id")
+  action             String
+  actor              String
+  actorRole          String   @map("actor_role")
+  remarks            String   @default("")
+  timestamp          DateTime @default(now())
+
+  leaveApplication LeaveApplication @relation(fields: [leaveApplicationId], references: [id], onDelete: Cascade)
+
+  @@index([leaveApplicationId])
+  @@map("approval_history")
+}
+
+model Notification {
+  id          String   @id
+  recipientId String   @map("recipient_id")
+  type        String
+  title       String
+  message     String
+  read        Boolean  @default(false)
+  timestamp   DateTime @default(now())
+
+  @@index([recipientId, read])
+  @@map("notifications")
+}
+
+model SupportInquiry {
+  id         String   @id @default(cuid())
+  name       String
+  department String
+  email      String
+  message    String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("support_inquiries")
+}
