@@ -356,20 +356,28 @@ authRouter.post('/reset-password', async (req, res, next) => {
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
-    await prisma.$transaction([
-      prisma.resetToken.update({
-        where: { id: record.id },
-        data: { consumedAt: new Date() },
-      }),
-      prisma.user.update({
+    const now = new Date();
+    await prisma.$transaction(async (tx) => {
+      const consumed = await tx.resetToken.updateMany({
+        where: { id: record.id, consumedAt: null, expiresAt: { gt: now } },
+        data: { consumedAt: now },
+      });
+      if (consumed.count !== 1) {
+        throw new AppError(
+          400,
+          'INVALID_RESET_TOKEN',
+          'Reset token is invalid, expired, or already used.'
+        );
+      }
+      await tx.user.update({
         where: { id: record.userId },
         data: { passwordHash },
-      }),
-      prisma.refreshToken.updateMany({
+      });
+      await tx.refreshToken.updateMany({
         where: { userId: record.userId, revokedAt: null },
-        data: { revokedAt: new Date() },
-      }),
-    ]);
+        data: { revokedAt: now },
+      });
+    });
 
     res.status(200).json({ message: 'Password updated successfully.' });
   } catch (err) {
