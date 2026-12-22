@@ -10,6 +10,7 @@ import { coverRouter } from './modules/covers/cover.routes.js';
 import { directoryRouter } from './modules/directory/directory.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { leaveRouter } from './modules/leaves/leave.routes.js';
+import { notificationRouter } from './modules/notifications/notification.routes.js';
 import { timetableRouter } from './modules/timetable/timetable.routes.js';
 import { workspaceRouter } from './modules/workspace/workspace.routes.js';
 
@@ -35,6 +36,7 @@ export function createApp() {
   api.use('/leaves', leaveRouter);
   api.use('/covers', coverRouter);
   api.use('/workspace', workspaceRouter);
+  api.use('/notifications', notificationRouter);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);
