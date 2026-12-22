@@ -11,6 +11,7 @@ import { directoryRouter } from './modules/directory/directory.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { leaveRouter } from './modules/leaves/leave.routes.js';
 import { timetableRouter } from './modules/timetable/timetable.routes.js';
+import { workspaceRouter } from './modules/workspace/workspace.routes.js';
 
 export function createApp() {
   const app = express();
@@ -33,6 +34,7 @@ export function createApp() {
   api.use('/timetable', timetableRouter);
   api.use('/leaves', leaveRouter);
   api.use('/covers', coverRouter);
+  api.use('/workspace', workspaceRouter);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);
