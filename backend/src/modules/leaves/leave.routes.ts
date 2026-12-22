@@ -11,6 +11,9 @@ import {
   calculateFacultySclSummary,
   calculateLeaveDurationDays,
   extractAffectedSlots,
+  isApprovedStatus,
+  isCancelledOrWithdrawnStatus,
+  isRejectedStatus,
   resolveSemesterForDate,
   validateAndBuildCategoryMetadata,
 } from './leave.helpers.js';
@@ -265,6 +268,253 @@ leaveRouter.post(
       });
 
       res.status(201).json(serializeLeaveApplication(created));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+const patchLeaveSchema = createDraftSchema.partial();
+
+// PATCH /api/v1/leaves/:leaveApplicationId
+leaveRouter.patch(
+  '/:leaveApplicationId',
+  requireAuth,
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const caller = req.user!;
+      const leaveId = String(req.params.leaveApplicationId);
+      const updates = patchLeaveSchema.parse(req.body);
+
+      const existing = await prisma.leaveApplication.findUnique({
+        where: { id: leaveId },
+        include: { affectedSlots: true },
+      });
+      if (!existing) {
+        throw new AppError(404, 'LEAVE_NOT_FOUND', 'Leave application not found.');
+      }
+      if (existing.facultyId !== caller.employeeId) {
+        throw new AppError(403, 'FORBIDDEN', 'Only the applicant can modify this application.');
+      }
+      if (!['Draft', 'Returned for Modification'].includes(existing.approvalStatus)) {
+        throw new AppError(
+          409,
+          'INVALID_STATUS',
+          'Only Draft or Returned for Modification applications can be edited.'
+        );
+      }
+
+      const leaveDate = updates.leaveDate ?? existing.leaveDate;
+      const leaveEndDate = updates.leaveEndDate ?? existing.leaveEndDate ?? leaveDate;
+      const leaveType = updates.leaveType ?? existing.leaveType;
+      const reason = updates.reason ?? existing.reason;
+      const timetableSemester =
+        updates.timetableSemester !== undefined
+          ? updates.timetableSemester
+          : existing.timetableSemester;
+      const salaryAck =
+        updates.salaryDeductionAcknowledged !== undefined
+          ? updates.salaryDeductionAcknowledged
+          : existing.salaryDeductionAcknowledged;
+
+      const durationDays = calculateLeaveDurationDays(leaveDate, leaveEndDate);
+      if (durationDays <= 0 || durationDays > 366) {
+        throw new AppError(
+          400,
+          'INVALID_DATE_RANGE',
+          'Leave end date must be on or after start date (max 366 days).'
+        );
+      }
+
+      const semester = resolveSemesterForDate(leaveDate);
+      const [otherLeaves, deptTimetables] = await Promise.all([
+        prisma.leaveApplication.findMany({ where: { facultyId: caller.employeeId } }),
+        prisma.timetableEntry.findMany({ where: { department: existing.department } }),
+      ]);
+
+      const category = validateAndBuildCategoryMetadata({
+        facultyId: caller.employeeId,
+        leaveApplications: otherLeaves,
+        excludeAppId: existing.id,
+        leaveType,
+        semester,
+        requestedDays: durationDays,
+        reason,
+        salaryDeductionAcknowledged: salaryAck,
+      });
+      if (!category.ok) {
+        throw new AppError(400, 'VALIDATION_FAILED', category.message);
+      }
+
+      const scheduleChanged =
+        leaveDate !== existing.leaveDate ||
+        leaveEndDate !== (existing.leaveEndDate ?? existing.leaveDate) ||
+        timetableSemester !== existing.timetableSemester;
+
+      const nextSlots = scheduleChanged
+        ? extractAffectedSlots({
+            facultyId: caller.employeeId,
+            leaveDate,
+            leaveEndDate,
+            timetableSemester: timetableSemester || null,
+            timetables: deptTimetables,
+          })
+        : null;
+
+      const updated = await prisma.$transaction(async (tx) => {
+        if (scheduleChanged && nextSlots) {
+          await tx.coverAssignment.deleteMany({ where: { leaveApplicationId: existing.id } });
+          await tx.coverRequest.updateMany({
+            where: { leaveApplicationId: existing.id, status: { in: ['Pending', 'Accepted'] } },
+            data: { status: 'Cancelled', respondedAt: new Date() },
+          });
+          await tx.affectedSlot.deleteMany({ where: { leaveApplicationId: existing.id } });
+          if (nextSlots.length > 0) {
+            await tx.affectedSlot.createMany({
+              data: nextSlots.map((s) => ({
+                id: `${existing.id}::${s.slotKey}`,
+                leaveApplicationId: existing.id,
+                timetableEntryId: s.timetableEntryId,
+                date: s.date,
+                period: s.period,
+                startTime: s.startTime,
+                endTime: s.endTime,
+                className: s.className,
+                subject: s.subject,
+                room: s.room,
+                yearOfStudy: s.yearOfStudy,
+                semester: s.semester,
+              })),
+            });
+          }
+        }
+
+        return tx.leaveApplication.update({
+          where: { id: existing.id },
+          data: {
+            leaveDate,
+            leaveEndDate,
+            durationDays,
+            semesterId: semester.id,
+            semesterLabel: semester.label,
+            timetableSemester: timetableSemester || null,
+            leaveType,
+            reason: category.trimmedReason,
+            salaryDeductionAcknowledged: category.salaryDeductionAcknowledged,
+            clEntitlementSnapshot: (category.clEntitlementSnapshot ?? null) as Prisma.InputJsonValue,
+            sclEntitlementSnapshot: (category.sclEntitlementSnapshot ?? null) as Prisma.InputJsonValue,
+            approvalHistory: {
+              create: {
+                id: `HIS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+                action: 'Application Updated',
+                actor: caller.name,
+                actorRole: caller.isTeachingHod ? 'HOD (Faculty)' : caller.role,
+                remarks: scheduleChanged
+                  ? 'Application revised; affected slots refreshed and prior covers released.'
+                  : 'Application details revised.',
+              },
+            },
+          },
+          include: {
+            affectedSlots: true,
+            coverRequests: true,
+            coverAssignments: true,
+            approvalHistory: { orderBy: { timestamp: 'asc' } },
+          },
+        });
+      });
+
+      res.status(200).json(serializeLeaveApplication(updated));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// POST /api/v1/leaves/:leaveApplicationId/withdraw
+leaveRouter.post(
+  '/:leaveApplicationId/withdraw',
+  requireAuth,
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const caller = req.user!;
+      const leaveId = String(req.params.leaveApplicationId);
+
+      const existing = await prisma.leaveApplication.findUnique({
+        where: { id: leaveId },
+        include: { coverAssignments: true },
+      });
+      if (!existing) {
+        throw new AppError(404, 'LEAVE_NOT_FOUND', 'Leave application not found.');
+      }
+      if (existing.facultyId !== caller.employeeId) {
+        throw new AppError(403, 'FORBIDDEN', 'Only the applicant can withdraw or cancel this leave.');
+      }
+      if (
+        isRejectedStatus(existing.approvalStatus) ||
+        isCancelledOrWithdrawnStatus(existing.approvalStatus)
+      ) {
+        throw new AppError(
+          409,
+          'INVALID_STATUS',
+          'This leave application is already closed.'
+        );
+      }
+
+      const wasApproved = isApprovedStatus(existing.approvalStatus);
+      const nextStatus = wasApproved ? 'Cancelled' : 'Withdrawn';
+      const now = new Date();
+
+      const updated = await prisma.$transaction(async (tx) => {
+        const subIds = Array.from(
+          new Set(existing.coverAssignments.map((c) => c.substituteId))
+        );
+
+        await tx.coverAssignment.deleteMany({ where: { leaveApplicationId: existing.id } });
+        await tx.coverRequest.updateMany({
+          where: { leaveApplicationId: existing.id, status: { in: ['Pending', 'Accepted'] } },
+          data: { status: 'Cancelled', respondedAt: now },
+        });
+
+        const notificationsData = subIds.map((subId) => ({
+          id: `NTF-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+          recipientId: subId,
+          type: `Leave ${nextStatus}`,
+          title: `Class Cover Released — ${existing.facultyName}`,
+          message: `Leave application ${existing.id} (${existing.leaveDate}) was ${nextStatus.toLowerCase()}. Your cover assignment has been released.`,
+        }));
+
+        if (notificationsData.length > 0) {
+          await tx.notification.createMany({ data: notificationsData });
+        }
+
+        return tx.leaveApplication.update({
+          where: { id: existing.id },
+          data: {
+            approvalStatus: nextStatus,
+            approvalStage: `Closed — ${nextStatus} by Faculty`,
+            approvalHistory: {
+              create: {
+                id: `HIS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+                action: `Leave ${nextStatus}`,
+                actor: caller.name,
+                actorRole: caller.isTeachingHod ? 'HOD (Faculty)' : caller.role,
+                remarks: wasApproved
+                  ? 'Approved leave cancelled; balances restored and covers released.'
+                  : 'Leave application withdrawn by applicant.',
+              },
+            },
+          },
+          include: {
+            affectedSlots: true,
+            coverRequests: true,
+            coverAssignments: true,
+            approvalHistory: { orderBy: { timestamp: 'asc' } },
+          },
+        });
+      });
+
+      res.status(200).json(serializeLeaveApplication(updated));
     } catch (err) {
       next(err);
     }
