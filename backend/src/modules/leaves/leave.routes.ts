@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { Prisma } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -19,7 +21,7 @@ import {
   resolveSemesterForDate,
   validateAndBuildCategoryMetadata,
 } from './leave.helpers.js';
-import { optionalSupportingFileUpload } from './upload.js';
+import { optionalSupportingFileUpload, UPLOADS_DIR } from './upload.js';
 
 export const leaveRouter = Router();
 
@@ -47,10 +49,14 @@ const createDraftSchema = z.object({
 });
 
 export function serializeLeaveApplication<
-  T extends { affectedSlots?: unknown[] }
+  T extends { id?: string; supportingDocPath?: string | null; affectedSlots?: unknown[] }
 >(app: T) {
   return {
     ...app,
+    supportingDocUrl:
+      app.id && app.supportingDocPath
+        ? `/api/v1/leaves/${encodeURIComponent(app.id)}/attachment`
+        : null,
     affectedClasses: app.affectedSlots ?? [],
   };
 }
@@ -106,6 +112,48 @@ leaveRouter.get('/', requireAuth, async (req: AuthenticatedRequest, res, next) =
     next(err);
   }
 });
+
+// GET /api/v1/leaves/:leaveApplicationId/attachment
+leaveRouter.get(
+  '/:leaveApplicationId/attachment',
+  requireAuth,
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const caller = req.user!;
+      const leaveId = String(req.params.leaveApplicationId);
+
+      const app = await prisma.leaveApplication.findUnique({ where: { id: leaveId } });
+      if (!app) {
+        throw new AppError(404, 'LEAVE_NOT_FOUND', 'Leave application not found.');
+      }
+
+      const canView =
+        isPrincipal(caller) ||
+        app.facultyId === caller.employeeId ||
+        (isHodOnly(caller) && caller.department === app.department);
+      if (!canView) {
+        throw new AppError(403, 'FORBIDDEN', 'Insufficient permissions to view this attachment.');
+      }
+
+      if (!app.supportingDocPath) {
+        throw new AppError(404, 'ATTACHMENT_NOT_FOUND', 'No supporting document attached.');
+      }
+
+      const safeName = path.basename(app.supportingDocPath);
+      const resolvedPath = path.join(UPLOADS_DIR, safeName);
+      if (!fs.existsSync(resolvedPath)) {
+        throw new AppError(404, 'ATTACHMENT_NOT_FOUND', 'Supporting document file is missing.');
+      }
+
+      const downloadName = (app.supportingDocName || safeName).replace(/[\r\n"]/g, '_');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Disposition', `inline; filename="${downloadName}"`);
+      res.sendFile(resolvedPath);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 // GET /api/v1/leaves/balances/:facultyId
 leaveRouter.get(
