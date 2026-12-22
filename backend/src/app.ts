@@ -12,6 +12,7 @@ import { eventsRouter } from './modules/events/events.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { leaveRouter } from './modules/leaves/leave.routes.js';
 import { notificationRouter } from './modules/notifications/notification.routes.js';
+import { aiRouter, supportRouter } from './modules/support/support.routes.js';
 import { timetableRouter } from './modules/timetable/timetable.routes.js';
 import { workspaceRouter } from './modules/workspace/workspace.routes.js';
 
@@ -39,6 +40,8 @@ export function createApp() {
   api.use('/workspace', workspaceRouter);
   api.use('/notifications', notificationRouter);
   api.use('/events', eventsRouter);
+  api.use('/support', supportRouter);
+  api.use('/ai', aiRouter);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);
