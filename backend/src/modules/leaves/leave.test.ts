@@ -1,11 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
+import { UPLOADS_DIR } from './upload.js';
 
 describe('Leave routes (Stage 5A balances & list)', () => {
   const app = createApp();
   const tempIds: string[] = [];
+  const uploadedFiles: string[] = [];
 
   let facultyToken = '';
   let hodToken = '';
@@ -27,6 +31,10 @@ describe('Leave routes (Stage 5A balances & list)', () => {
   afterAll(async () => {
     if (tempIds.length > 0) {
       await prisma.leaveApplication.deleteMany({ where: { id: { in: tempIds } } });
+    }
+    for (const fname of uploadedFiles) {
+      const full = path.join(UPLOADS_DIR, fname);
+      if (fs.existsSync(full)) fs.unlinkSync(full);
     }
     await prisma.refreshToken.deleteMany({
       where: { userId: { in: ['usr-cse-2159', 'usr-hod-1382', 'usr-pri-001'] } },
@@ -111,5 +119,98 @@ describe('Leave routes (Stage 5A balances & list)', () => {
     expect(after.body.cl.pendingDays).toBeGreaterThanOrEqual(2);
     expect(after.body.scl.usedDays).toBe(sclBefore + 3);
     expect(after.body.scl.remainingDays).toBe(8 - (sclBefore + 3));
+  });
+
+  it('creates JSON draft with Sem V/VI isolated affectedSlots', async () => {
+    const sem5 = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2026-12-21', // Monday
+        leaveType: 'Casual Leave',
+        reason: 'Personal work',
+        timetableSemester: '5th Semester',
+      });
+    expect(sem5.status).toBe(201);
+    tempIds.push(sem5.body.id);
+    expect(sem5.body.approvalStatus).toBe('Draft');
+    expect(sem5.body.affectedClasses.length).toBeGreaterThan(0);
+    expect(
+      sem5.body.affectedClasses.every(
+        (s: { semester: string }) => s.semester === '5th Semester'
+      )
+    ).toBe(true);
+  });
+
+  it('supports multipart PDF upload and rejects invalid file types', async () => {
+    const bad = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .field('leaveDate', '2026-12-22')
+      .field('leaveType', 'Casual Leave')
+      .field('reason', 'Test bad file')
+      .attach('supportingFile', Buffer.from('not a pdf'), {
+        filename: 'script.txt',
+        contentType: 'text/plain',
+      });
+    expect(bad.status).toBe(400);
+    expect(bad.body.code).toBe('INVALID_FILE_TYPE');
+
+    const ok = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .field('leaveDate', '2026-12-22')
+      .field('leaveType', 'Casual Leave')
+      .field('reason', 'Medical checkup')
+      .attach('supportingFile', Buffer.from('%PDF-1.4 fake'), {
+        filename: 'medical-note.pdf',
+        contentType: 'application/pdf',
+      });
+    expect(ok.status).toBe(201);
+    tempIds.push(ok.body.id);
+    expect(ok.body.supportingDocName).toBe('medical-note.pdf');
+    expect(typeof ok.body.supportingDocPath).toBe('string');
+    uploadedFiles.push(ok.body.supportingDocPath);
+  });
+
+  it('requires salary deduction ack on excess CL, allows over-quota SCL without blocking', async () => {
+    const excessBlocked = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-02-01',
+        leaveEndDate: '2027-02-08', // 8 days > 6 CL
+        leaveType: 'Casual Leave',
+        reason: 'Extended trip',
+      });
+    expect(excessBlocked.status).toBe(400);
+
+    const excessAcked = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-02-01',
+        leaveEndDate: '2027-02-08',
+        leaveType: 'Casual Leave',
+        reason: 'Extended trip',
+        salaryDeductionAcknowledged: true,
+      });
+    expect(excessAcked.status).toBe(201);
+    tempIds.push(excessAcked.body.id);
+    expect(excessAcked.body.clEntitlementSnapshot.excessSalaryDeductionDays).toBeGreaterThan(0);
+
+    const overScl = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-03-01',
+        leaveEndDate: '2027-03-10', // 10 days > 8 SCL
+        leaveType: 'Special Casual Leave',
+        reason: 'Workshop series',
+      });
+    expect(overScl.status).toBe(201);
+    tempIds.push(overScl.body.id);
+    expect(overScl.body.sclEntitlementSnapshot.overQuotaDays).toBeGreaterThan(0);
+    expect(overScl.body.salaryDeductionAcknowledged).toBe(false);
   });
 });
