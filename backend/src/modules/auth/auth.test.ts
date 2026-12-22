@@ -1,7 +1,10 @@
+import express from 'express';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
+import { errorHandler } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
+import { requireAuth, requireRoles } from '../../middleware/auth.js';
 
 describe('Auth core routes', () => {
   const app = createApp();
@@ -85,5 +88,76 @@ describe('Auth core routes', () => {
       .post('/api/v1/auth/refresh')
       .send({ refreshToken: rotated.body.refreshToken });
     expect(afterLogout.status).toBe(401);
+  });
+
+  it('enforces verifyCsrf on non-exempt cookie mutations and exempts /auth/login', async () => {
+    const blocked = await request(app)
+      .post('/api/v1/auth/logout')
+      .set('Cookie', ['XSRF-TOKEN=abc123']);
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.code).toBe('CSRF_INVALID');
+
+    const allowedLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .set('Cookie', ['XSRF-TOKEN=stale-token'])
+      .send({ identifier: '2159', password: 'CSE@2159' });
+    expect(allowedLogin.status).toBe(200);
+  });
+
+  it('enforces requireRoles including dual-role Teaching HOD', async () => {
+    const roleApp = express();
+    roleApp.get('/principal-only', requireAuth, requireRoles('Principal'), (_req, res) => {
+      res.status(200).json({ ok: true });
+    });
+    roleApp.get('/faculty-or-hod', requireAuth, requireRoles('Faculty'), (_req, res) => {
+      res.status(200).json({ ok: true });
+    });
+    roleApp.use(errorHandler);
+
+    const hodLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: '1382', password: 'CSE@1382' });
+    const token = hodLogin.body.accessToken;
+
+    const denied = await request(roleApp)
+      .get('/principal-only')
+      .set('Authorization', `Bearer ${token}`);
+    expect(denied.status).toBe(403);
+    expect(denied.body.code).toBe('FORBIDDEN');
+
+    const allowed = await request(roleApp)
+      .get('/faculty-or-hod')
+      .set('Authorization', `Bearer ${token}`);
+    expect(allowed.status).toBe(200);
+  });
+
+  it('blocks soft-deleted user on login and /auth/me', async () => {
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: '2159', password: 'CSE@2159' });
+    const token = login.body.accessToken;
+
+    try {
+      await prisma.user.update({
+        where: { id: 'usr-cse-2159' },
+        data: { deletedAt: new Date() },
+      });
+
+      const meDeleted = await request(app)
+        .get('/api/v1/auth/me')
+        .set('Authorization', `Bearer ${token}`);
+      expect(meDeleted.status).toBe(401);
+
+      const loginDeleted = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ identifier: '2159', password: 'CSE@2159' });
+      expect(loginDeleted.status).toBe(401);
+      expect(loginDeleted.body.code).toBe('ACCOUNT_NOT_FOUND');
+    } finally {
+      await prisma.user.update({
+        where: { id: 'usr-cse-2159' },
+        data: { deletedAt: null },
+      });
+    }
   });
 });
