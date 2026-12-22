@@ -8,6 +8,7 @@ import { verifyCsrf } from './middleware/auth.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { directoryRouter } from './modules/directory/directory.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { leaveRouter } from './modules/leaves/leave.routes.js';
 import { timetableRouter } from './modules/timetable/timetable.routes.js';
 
 export function createApp() {
@@ -29,6 +30,7 @@ export function createApp() {
   api.use('/auth', authRouter);
   api.use('/directory', directoryRouter);
   api.use('/timetable', timetableRouter);
+  api.use('/leaves', leaveRouter);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);
