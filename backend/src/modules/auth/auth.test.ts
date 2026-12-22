@@ -97,11 +97,43 @@ describe('Auth core routes', () => {
     expect(blocked.status).toBe(403);
     expect(blocked.body.code).toBe('CSRF_INVALID');
 
+    const mismatch = await request(app)
+      .post('/api/v1/auth/logout')
+      .set('Cookie', ['XSRF-TOKEN=abc123'])
+      .set('X-XSRF-TOKEN', 'wrong-token');
+    expect(mismatch.status).toBe(403);
+    expect(mismatch.body.code).toBe('CSRF_INVALID');
+
     const allowedLogin = await request(app)
       .post('/api/v1/auth/login')
       .set('Cookie', ['XSRF-TOKEN=stale-token'])
       .send({ identifier: '2159', password: 'CSE@2159' });
     expect(allowedLogin.status).toBe(200);
+  });
+
+  it('refreshes strictly from il_refresh cookie without a JSON body', async () => {
+    const login = await request(app).post('/api/v1/auth/login').send({
+      identifier: '2159',
+      password: 'CSE@2159',
+    });
+    expect(login.status).toBe(200);
+
+    const setCookies = login.headers['set-cookie'] as unknown as string[];
+    const refreshCookie = setCookies.find((c) => c.startsWith('il_refresh='))!.split(';')[0];
+    const xsrfCookie = setCookies.find((c) => c.startsWith('XSRF-TOKEN='))!.split(';')[0];
+    const xsrfValue = decodeURIComponent(xsrfCookie.slice('XSRF-TOKEN='.length));
+
+    const refreshed = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', [refreshCookie, xsrfCookie])
+      .set('X-XSRF-TOKEN', xsrfValue)
+      .send({});
+    expect(refreshed.status).toBe(200);
+    expect(typeof refreshed.body.accessToken).toBe('string');
+    expect(refreshed.body.refreshToken).not.toBe(login.body.refreshToken);
+
+    const nextCookies = refreshed.headers['set-cookie'] as unknown as string[];
+    expect(nextCookies.some((c) => c.startsWith('il_refresh='))).toBe(true);
   });
 
   it('enforces requireRoles including dual-role Teaching HOD', async () => {
@@ -157,6 +189,45 @@ describe('Auth core routes', () => {
       await prisma.user.update({
         where: { id: 'usr-cse-2159' },
         data: { deletedAt: null },
+      });
+    }
+  });
+
+  it('blocks inactive user on login, /auth/me, and /auth/refresh', async () => {
+    const login = await request(app).post('/api/v1/auth/login').send({
+      identifier: '2159',
+      password: 'CSE@2159',
+    });
+    const { accessToken, refreshToken } = login.body;
+
+    try {
+      await prisma.user.update({
+        where: { id: 'usr-cse-2159' },
+        data: { accountStatus: 'Inactive' },
+      });
+
+      const loginInactive = await request(app).post('/api/v1/auth/login').send({
+        identifier: '2159',
+        password: 'CSE@2159',
+      });
+      expect(loginInactive.status).toBe(401);
+      expect(loginInactive.body.code).toBe('ACCOUNT_NOT_FOUND');
+
+      const meInactive = await request(app)
+        .get('/api/v1/auth/me')
+        .set('Authorization', `Bearer ${accessToken}`);
+      expect(meInactive.status).toBe(401);
+      expect(meInactive.body.code).toBe('UNAUTHORIZED');
+
+      const refreshInactive = await request(app)
+        .post('/api/v1/auth/refresh')
+        .send({ refreshToken });
+      expect(refreshInactive.status).toBe(401);
+      expect(refreshInactive.body.code).toBe('UNAUTHORIZED');
+    } finally {
+      await prisma.user.update({
+        where: { id: 'usr-cse-2159' },
+        data: { accountStatus: 'Active' },
       });
     }
   });
