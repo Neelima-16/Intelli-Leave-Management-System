@@ -6,6 +6,7 @@ import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './lib/errors.js';
 import { verifyCsrf } from './middleware/auth.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { coverRouter } from './modules/covers/cover.routes.js';
 import { directoryRouter } from './modules/directory/directory.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { leaveRouter } from './modules/leaves/leave.routes.js';
@@ -31,6 +32,7 @@ export function createApp() {
   api.use('/directory', directoryRouter);
   api.use('/timetable', timetableRouter);
   api.use('/leaves', leaveRouter);
+  api.use('/covers', coverRouter);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);
