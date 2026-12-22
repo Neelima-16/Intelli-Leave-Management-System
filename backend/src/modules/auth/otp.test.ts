@@ -109,6 +109,14 @@ describe('OTP password reset flow', () => {
     expect(weak.status).toBe(400);
     expect(weak.body.code).toBe('WEAK_PASSWORD');
 
+    const mismatch = await request(app).post('/api/v1/auth/reset-password').send({
+      resetToken,
+      newPassword: 'NewStrong@2026',
+      confirmPassword: 'Different@2026',
+    });
+    expect(mismatch.status).toBe(400);
+    expect(mismatch.body.code).toBe('PASSWORD_MISMATCH');
+
     const reset = await request(app).post('/api/v1/auth/reset-password').send({
       resetToken,
       newPassword: 'NewStrong@2026',
@@ -137,5 +145,31 @@ describe('OTP password reset flow', () => {
       password: 'NewStrong@2026',
     });
     expect(newLogin.status).toBe(200);
+  });
+
+  it('rejects expired OTP with 400 OTP_EXPIRED', async () => {
+    await prisma.otpSession.updateMany({
+      where: { userId: testUserId },
+      data: { resendAvailableAt: new Date(Date.now() - 1000) },
+    });
+    const forgot = await request(app).post('/api/v1/auth/forgot-password').send({
+      identifier: testEmail,
+    });
+    const sessionToken = forgot.body.sessionToken;
+    await prisma.otpSession.update({
+      where: { sessionToken },
+      data: {
+        otpHash: sha256('222333'),
+        expiresAt: new Date(Date.now() - 1000),
+      },
+    });
+
+    const res = await request(app).post('/api/v1/auth/verify-otp').send({
+      identifier: testEmail,
+      otp: '222333',
+      sessionToken,
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('OTP_EXPIRED');
   });
 });
