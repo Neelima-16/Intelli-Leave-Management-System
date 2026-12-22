@@ -217,6 +217,33 @@ coverRouter.post(
         });
 
         if (decision === 'Accepted') {
+          const parentLeave = await tx.leaveApplication.findUnique({
+            where: { id: coverReq.leaveApplicationId },
+            select: { approvalStatus: true },
+          });
+          if (
+            !parentLeave ||
+            !['Draft', 'Returned for Modification'].includes(parentLeave.approvalStatus)
+          ) {
+            throw new AppError(
+              409,
+              'INVALID_STATUS',
+              'Cannot accept cover for a leave application that is no longer editable.'
+            );
+          }
+          const existingAssignment = await tx.coverAssignment.findFirst({
+            where: {
+              leaveApplicationId: coverReq.leaveApplicationId,
+              classSlotId: coverReq.classSlotId,
+            },
+          });
+          if (existingAssignment) {
+            throw new AppError(
+              409,
+              'SLOT_ALREADY_COVERED',
+              'This class slot already has an accepted substitute cover.'
+            );
+          }
           await tx.coverAssignment.create({
             data: {
               id: `CA-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
