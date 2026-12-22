@@ -213,4 +213,73 @@ describe('Leave routes (Stage 5A balances & list)', () => {
     expect(overScl.body.sclEntitlementSnapshot.overQuotaDays).toBeGreaterThan(0);
     expect(overScl.body.salaryDeductionAcknowledged).toBe(false);
   });
+
+  it('edits Draft, blocks non-owner, and cancels Approved leave restoring balance', async () => {
+    const draft = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-04-05',
+        leaveType: 'Casual Leave',
+        reason: 'Original reason',
+      });
+    expect(draft.status).toBe(201);
+    tempIds.push(draft.body.id);
+
+    const nonOwner = await request(app)
+      .patch(`/api/v1/leaves/${draft.body.id}`)
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({ reason: 'Hacked' });
+    expect(nonOwner.status).toBe(403);
+
+    const edited = await request(app)
+      .patch(`/api/v1/leaves/${draft.body.id}`)
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({ reason: 'Updated reason' });
+    expect(edited.status).toBe(200);
+    expect(edited.body.reason).toBe('Updated reason');
+
+    // Simulate approved leave with a cover assignment, then cancel -> balance restored & cover released
+    await prisma.leaveApplication.update({
+      where: { id: draft.body.id },
+      data: { approvalStatus: 'Approved by Principal' },
+    });
+    await prisma.coverAssignment.create({
+      data: {
+        id: 'TEST-CA-CANCEL',
+        leaveApplicationId: draft.body.id,
+        classSlotId: 'SLOT-CANCEL-1',
+        leaveDate: '2027-04-05',
+        period: 1,
+        startTime: '09:00',
+        endTime: '10:00',
+        className: 'CSE III-A',
+        subject: 'OS',
+        substituteId: '2018',
+        substituteName: 'Mr. Y. Siva Prasad',
+      },
+    });
+
+    const beforeCancel = await request(app)
+      .get('/api/v1/leaves/balances/2159')
+      .set('Authorization', `Bearer ${facultyToken}`);
+    expect(beforeCancel.body.cl.usedDays).toBeGreaterThanOrEqual(1);
+
+    const cancelled = await request(app)
+      .post(`/api/v1/leaves/${draft.body.id}/withdraw`)
+      .set('Authorization', `Bearer ${facultyToken}`);
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body.approvalStatus).toBe('Cancelled');
+    expect(cancelled.body.coverAssignments).toHaveLength(0);
+
+    const afterCancel = await request(app)
+      .get('/api/v1/leaves/balances/2159')
+      .set('Authorization', `Bearer ${facultyToken}`);
+    expect(afterCancel.body.cl.usedDays).toBe(beforeCancel.body.cl.usedDays - 1);
+
+    // Cleanup substitute notification created by cancel
+    await prisma.notification.deleteMany({
+      where: { recipientId: '2018', message: { contains: draft.body.id } },
+    });
+  });
 });
