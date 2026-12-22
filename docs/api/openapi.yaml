@@ -806,6 +806,33 @@ paths:
         '200':
           description: Application updated
 
+  /leaves/{leaveApplicationId}/attachment:
+    get:
+      tags: [Leaves & Approvals]
+      summary: Download or preview a leave application supporting document
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: path
+          name: leaveApplicationId
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Supporting document stream (inline, nosniff)
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        '403':
+          description: Insufficient permissions to view this attachment
+        '404':
+          description: Leave application or attachment not found
+
   /leaves/{leaveApplicationId}/submit:
     post:
       tags: [Leaves & Approvals]
