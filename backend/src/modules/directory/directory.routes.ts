@@ -421,3 +421,219 @@ directoryRouter.patch(
     }
   }
 );
+
+const updatePasswordSchema = z.object({
+  newPassword: z.string().min(1, 'New password is required.'),
+  employeeId: z.string().trim().min(1).optional(),
+  email: z.string().trim().email().optional(),
+});
+
+// PATCH /api/v1/directory/:memberId/password
+directoryRouter.patch(
+  '/:memberId/password',
+  requireAuth,
+  requireRoles('HOD', 'Principal'),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const caller = req.user!;
+      const memberId = String(req.params.memberId);
+      const { newPassword, employeeId, email } = updatePasswordSchema.parse(req.body);
+      assertValidPassword(newPassword);
+
+      const member = await prisma.facultyDirectory.findUnique({ where: { id: memberId } });
+      if (!member || member.deletedAt) {
+        throw new AppError(404, 'MEMBER_NOT_FOUND', 'Directory member not found.');
+      }
+
+      assertManageScope(caller, member.department, member.role);
+      const passwordHash = await bcrypt.hash(newPassword, 10);
+      const now = new Date();
+
+      await prisma.$transaction(async (tx) => {
+        if (member.authAccountId) {
+          await tx.user.update({
+            where: { id: member.authAccountId },
+            data: { passwordHash },
+          });
+          await tx.refreshToken.updateMany({
+            where: { userId: member.authAccountId, revokedAt: null },
+            data: { revokedAt: now },
+          });
+          return;
+        }
+
+        const nextEmpId = employeeId ?? (member.employeeId || '');
+        const nextEmail = (email ?? member.email ?? '').trim().toLowerCase();
+        if (!nextEmpId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+          throw new AppError(
+            400,
+            'ACTIVATION_FIELDS_REQUIRED',
+            'Valid employeeId and email are required to activate a pending member.'
+          );
+        }
+
+        const newUserId = `usr-${nextEmpId.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+        await tx.user.create({
+          data: {
+            id: newUserId,
+            employeeId: nextEmpId,
+            email: nextEmail,
+            passwordHash,
+            name: member.name,
+            designation: member.designation,
+            primaryRole: member.role === 'HOD' ? 'HOD' : 'Faculty',
+            roles: Array.isArray(member.roles) ? member.roles : [member.role],
+            isTeachingHod: member.isTeachingHod,
+            department: member.department,
+            assignedSubjects: (member.assignedSubjects as string[]) ?? [],
+            assignedSections: (member.assignedSections as string[]) ?? [],
+            isProtectedPrimary: false,
+            accountStatus: 'Active',
+          },
+        });
+        await tx.facultyDirectory.update({
+          where: { id: member.id },
+          data: {
+            authAccountId: newUserId,
+            employeeId: nextEmpId,
+            email: nextEmail,
+            accountStatus: 'Active',
+            employmentStatus: 'Active',
+            hasMissingEmployeeId: false,
+          },
+        });
+      });
+
+      res.status(200).json({ message: 'Password updated successfully.' });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// DELETE /api/v1/directory/:memberId
+directoryRouter.delete(
+  '/:memberId',
+  requireAuth,
+  requireRoles('HOD', 'Principal'),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const caller = req.user!;
+      const memberId = String(req.params.memberId);
+
+      const member = await prisma.facultyDirectory.findUnique({ where: { id: memberId } });
+      if (!member) {
+        const directUser = await prisma.user.findUnique({ where: { id: memberId } });
+        if (
+          directUser &&
+          isProtectedMember(
+            caller,
+            {
+              id: directUser.id,
+              authAccountId: directUser.id,
+              employeeId: directUser.employeeId,
+              email: directUser.email,
+              role: directUser.primaryRole,
+            },
+            directUser
+          )
+        ) {
+          throw new AppError(
+            403,
+            'PROTECTED_ACCOUNT',
+            'Primary or self accounts cannot be deleted.'
+          );
+        }
+        throw new AppError(404, 'MEMBER_NOT_FOUND', 'Directory member not found.');
+      }
+
+      const linkedUser = member.authAccountId
+        ? await prisma.user.findUnique({ where: { id: member.authAccountId } })
+        : null;
+
+      if (isProtectedMember(caller, member, linkedUser)) {
+        throw new AppError(
+          403,
+          'PROTECTED_ACCOUNT',
+          'Primary or self accounts cannot be deleted.'
+        );
+      }
+
+      assertManageScope(caller, member.department, member.role);
+
+      const now = new Date();
+      await prisma.$transaction(async (tx) => {
+        await tx.facultyDirectory.update({
+          where: { id: member.id },
+          data: { deletedAt: now, accountStatus: 'Inactive' },
+        });
+        if (linkedUser) {
+          await tx.user.update({
+            where: { id: linkedUser.id },
+            data: { deletedAt: now, accountStatus: 'Inactive' },
+          });
+          await tx.refreshToken.updateMany({
+            where: { userId: linkedUser.id, revokedAt: null },
+            data: { revokedAt: now },
+          });
+        }
+      });
+
+      res.status(200).json({ message: 'Member soft-deleted successfully.', id: member.id });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// POST /api/v1/directory/restore
+directoryRouter.post(
+  '/restore',
+  requireAuth,
+  requireRoles('HOD', 'Principal'),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const caller = req.user!;
+      const requestedDept =
+        typeof req.body?.department === 'string' && req.body.department.trim()
+          ? req.body.department.trim()
+          : undefined;
+      const department = isPrincipal(caller) ? requestedDept : caller.department ?? undefined;
+
+      const toRestore = await prisma.facultyDirectory.findMany({
+        where: {
+          deletedAt: { not: null },
+          ...(department ? { department } : {}),
+        },
+        select: { id: true, authAccountId: true },
+      });
+
+      if (toRestore.length === 0) {
+        res.status(200).json({ restoredCount: 0 });
+        return;
+      }
+
+      const dirIds = toRestore.map((m) => m.id);
+      const userIds = toRestore
+        .map((m) => m.authAccountId)
+        .filter((id): id is string => Boolean(id));
+
+      await prisma.$transaction(async (tx) => {
+        await tx.facultyDirectory.updateMany({
+          where: { id: { in: dirIds } },
+          data: { deletedAt: null, accountStatus: 'Active' },
+        });
+        if (userIds.length > 0) {
+          await tx.user.updateMany({
+            where: { id: { in: userIds } },
+            data: { deletedAt: null, accountStatus: 'Active' },
+          });
+        }
+      });
+
+      res.status(200).json({ restoredCount: toRestore.length });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
