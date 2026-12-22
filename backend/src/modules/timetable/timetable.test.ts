@@ -207,4 +207,81 @@ describe('Timetable routes', () => {
       .set('Authorization', `Bearer ${hodToken}`);
     expect(deleted.status).toBe(200);
   });
+
+  it('imports valid entries in append mode and flags intra-batch conflicts', async () => {
+    const res = await request(app)
+      .post('/api/v1/timetable/import')
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({
+        department: 'Computer Science and Engineering',
+        mode: 'append',
+        entries: [
+          {
+            id: 'TEST-IMP-1',
+            employeeId: '2159',
+            department: 'Computer Science and Engineering',
+            day: 'Saturday',
+            startTime: '19:00',
+            endTime: '20:00',
+            subject: 'Operating Systems (OS)',
+            className: 'CSE III-A',
+            room: 'LH-401',
+          },
+          {
+            id: 'TEST-IMP-2',
+            employeeId: '2159',
+            department: 'Computer Science and Engineering',
+            day: 'Saturday',
+            startTime: '19:30',
+            endTime: '20:30',
+            subject: 'DBMS',
+            className: 'CSE III-B',
+            room: 'LH-402',
+          },
+          {
+            id: 'TEST-IMP-3',
+            employeeId: '2159',
+            department: 'Computer Science and Engineering',
+            day: 'Sunday',
+            startTime: '09:00',
+            endTime: '10:00',
+            subject: 'OS',
+            className: 'CSE III-A',
+            room: 'LH-403',
+          },
+        ],
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.mode).toBe('append');
+    expect(res.body.importedCount).toBe(1);
+    expect(res.body.skippedCount).toBe(2);
+    expect(res.body.errors).toHaveLength(2);
+    createdIds.push('TEST-IMP-1');
+  });
+
+  it('rejects import when all rows are invalid without modifying DB', async () => {
+    const before = await prisma.timetableEntry.count();
+    const res = await request(app)
+      .post('/api/v1/timetable/import')
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({
+        department: 'Computer Science and Engineering',
+        mode: 'replace',
+        entries: [
+          {
+            employeeId: '2159',
+            department: 'Computer Science and Engineering',
+            day: 'Sunday',
+            startTime: '09:00',
+            endTime: '10:00',
+            subject: 'OS',
+            className: 'CSE III-A',
+            room: 'LH-101',
+          },
+        ],
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+    expect(await prisma.timetableEntry.count()).toBe(before);
+  });
 });

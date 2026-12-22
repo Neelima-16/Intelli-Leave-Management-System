@@ -31,6 +31,12 @@ const entrySchema = z.object({
 
 const patchEntrySchema = entrySchema.partial();
 
+const importSchema = z.object({
+  department: z.string().trim().min(1),
+  mode: z.enum(['append', 'replace']).default('append'),
+  entries: z.array(entrySchema).min(1, 'At least one entry is required.'),
+});
+
 function assertHodDepartment(user: NonNullable<AuthenticatedRequest['user']>, targetDept: string) {
   if (!isHodOnly(user)) {
     throw new AppError(403, 'FORBIDDEN', 'Only HOD can modify department timetables.');
@@ -129,6 +135,97 @@ timetableRouter.post(
       });
 
       res.status(201).json(created);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// POST /api/v1/timetable/import
+timetableRouter.post(
+  '/import',
+  requireAuth,
+  requireRoles('HOD'),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const caller = req.user!;
+      const { department, mode, entries } = importSchema.parse(req.body);
+      assertHodDepartment(caller, department);
+
+      const [facultyDirectory, dbTimetables] = await Promise.all([
+        prisma.facultyDirectory.findMany({ where: { deletedAt: null } }),
+        mode === 'append'
+          ? prisma.timetableEntry.findMany({ where: { department } })
+          : Promise.resolve([]),
+      ]);
+
+      const workingPool: Array<{
+        id?: string;
+        employeeId: string;
+        day: string;
+        startTime: string;
+        endTime: string;
+        className: string;
+        subject: string;
+        yearOfStudy?: string | null;
+        semester?: string | null;
+      }> = [...dbTimetables];
+      const toInsert: Array<{
+        id: string;
+        employeeId: string;
+        facultyName: string;
+        department: string;
+        day: string;
+        period: number;
+        startTime: string;
+        endTime: string;
+        subject: string;
+        className: string;
+        room: string;
+        yearOfStudy: string;
+        semester: string;
+      }> = [];
+      const rowErrors: Array<{ rowIndex: number; errors: string[] }> = [];
+
+      entries.forEach((raw, rowIndex) => {
+        const check = validateTimetableEntry(raw, {
+          department,
+          facultyDirectory,
+          existingTimetables: workingPool,
+        });
+        if (!check.isValid || !check.normalizedEntry) {
+          rowErrors.push({ rowIndex, errors: check.errors });
+          return;
+        }
+        const n = check.normalizedEntry;
+        const id = raw.id || buildEntryId(n.className, n.day, n.period);
+        const record = { id, ...n };
+        workingPool.push(record);
+        toInsert.push(record);
+      });
+
+      if (toInsert.length === 0) {
+        throw new AppError(
+          400,
+          'VALIDATION_FAILED',
+          'No valid timetable entries found to import.',
+          { errors: rowErrors }
+        );
+      }
+
+      await prisma.$transaction(async (tx) => {
+        if (mode === 'replace') {
+          await tx.timetableEntry.deleteMany({ where: { department } });
+        }
+        await tx.timetableEntry.createMany({ data: toInsert });
+      });
+
+      res.status(200).json({
+        mode,
+        importedCount: toInsert.length,
+        skippedCount: rowErrors.length,
+        errors: rowErrors,
+      });
     } catch (err) {
       next(err);
     }
