@@ -4,7 +4,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { AppError } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
-import { requireAuth, type AuthenticatedRequest } from '../../middleware/auth.js';
+import { requireAuth, requireRoles, type AuthenticatedRequest } from '../../middleware/auth.js';
+import { verifyApplicationCoverIntegrity } from '../covers/cover.service.js';
 import { isHodOnly, isPrincipal } from '../directory/directory.routes.js';
 import {
   calculateFacultyClSummary,
@@ -502,6 +503,359 @@ leaveRouter.post(
                 remarks: wasApproved
                   ? 'Approved leave cancelled; balances restored and covers released.'
                   : 'Leave application withdrawn by applicant.',
+              },
+            },
+          },
+          include: {
+            affectedSlots: true,
+            coverRequests: true,
+            coverAssignments: true,
+            approvalHistory: { orderBy: { timestamp: 'asc' } },
+          },
+        });
+      });
+
+      res.status(200).json(serializeLeaveApplication(updated));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+const hodReviewSchema = z.object({
+  decision: z.enum(['Forwarded to Principal', 'Returned for Modification', 'Rejected']),
+  remarks: z.string().trim().optional().default(''),
+});
+
+const principalReviewSchema = z.object({
+  decision: z.enum(['Approved by Principal', 'Returned for Modification', 'Rejected by Principal']),
+  remarks: z.string().trim().optional().default(''),
+});
+
+// POST /api/v1/leaves/:leaveApplicationId/submit
+leaveRouter.post(
+  '/:leaveApplicationId/submit',
+  requireAuth,
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const caller = req.user!;
+      const leaveId = String(req.params.leaveApplicationId);
+
+      const existing = await prisma.leaveApplication.findUnique({ where: { id: leaveId } });
+      if (!existing) {
+        throw new AppError(404, 'LEAVE_NOT_FOUND', 'Leave application not found.');
+      }
+      if (existing.facultyId !== caller.employeeId) {
+        throw new AppError(403, 'FORBIDDEN', 'Only the applicant can submit this leave.');
+      }
+      if (!['Draft', 'Returned for Modification'].includes(existing.approvalStatus)) {
+        throw new AppError(
+          409,
+          'INVALID_STATUS',
+          'Only Draft or Returned for Modification applications can be submitted.'
+        );
+      }
+
+      const integrity = await verifyApplicationCoverIntegrity(leaveId);
+      if (!integrity.isValid) {
+        throw new AppError(
+          422,
+          'COVER_INCOMPLETE',
+          'All affected classes must have valid accepted same-department cover before submission.',
+          { issues: integrity.issues, slots: integrity.slots }
+        );
+      }
+
+      const isIndependent = Boolean(caller.isTeachingHod || existing.requiresIndependentReview);
+      const nextStatus = isIndependent ? 'Awaiting Independent Review' : 'Awaiting HOD Approval';
+      const nextStage = isIndependent
+        ? 'Pending Principal Independent Review (HOD Self-Application)'
+        : 'Pending HOD Departmental Review';
+
+      const recipientUsers = isIndependent
+        ? await prisma.user.findMany({
+            where: { primaryRole: 'Principal', deletedAt: null },
+            select: { employeeId: true },
+          })
+        : await prisma.user.findMany({
+            where: {
+              department: existing.department,
+              primaryRole: 'HOD',
+              deletedAt: null,
+            },
+            select: { employeeId: true },
+          });
+
+      const updated = await prisma.$transaction(async (tx) => {
+        if (recipientUsers.length > 0) {
+          await tx.notification.createMany({
+            data: recipientUsers.map((u) => ({
+              id: `NTF-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+              recipientId: u.employeeId,
+              type: 'Leave submitted',
+              title: isIndependent
+                ? `HOD Self-Leave Awaiting Independent Review — ${caller.name}`
+                : `New Leave Application — ${caller.name}`,
+              message: `${existing.leaveType} for ${existing.leaveDate} (${existing.id}) is ready for review.`,
+            })),
+          });
+        }
+
+        return tx.leaveApplication.update({
+          where: { id: existing.id },
+          data: {
+            approvalStatus: nextStatus,
+            approvalStage: nextStage,
+            requiresIndependentReview: isIndependent,
+            approvalHistory: {
+              create: {
+                id: `HIS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+                action: isIndependent
+                  ? 'Submitted Directly to Principal (Independent Review)'
+                  : 'Submitted to HOD',
+                actor: caller.name,
+                actorRole: caller.isTeachingHod ? 'HOD (Faculty)' : caller.role,
+                remarks: isIndependent
+                  ? 'Teaching HOD self-application bypassed HOD review.'
+                  : '100% class cover verified; submitted for HOD review.',
+              },
+            },
+          },
+          include: {
+            affectedSlots: true,
+            coverRequests: true,
+            coverAssignments: true,
+            approvalHistory: { orderBy: { timestamp: 'asc' } },
+          },
+        });
+      });
+
+      res.status(200).json(serializeLeaveApplication(updated));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// POST /api/v1/leaves/:leaveApplicationId/hod-review
+leaveRouter.post(
+  '/:leaveApplicationId/hod-review',
+  requireAuth,
+  requireRoles('HOD'),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const caller = req.user!;
+      if (!isHodOnly(caller)) {
+        throw new AppError(403, 'FORBIDDEN', 'Only department HOD can perform HOD review.');
+      }
+
+      const leaveId = String(req.params.leaveApplicationId);
+      const { decision, remarks } = hodReviewSchema.parse(req.body);
+
+      const existing = await prisma.leaveApplication.findUnique({ where: { id: leaveId } });
+      if (!existing) {
+        throw new AppError(404, 'LEAVE_NOT_FOUND', 'Leave application not found.');
+      }
+      if (existing.facultyId === caller.employeeId) {
+        throw new AppError(
+          403,
+          'SELF_APPROVAL_FORBIDDEN',
+          'HOD cannot review or approve their own leave application.'
+        );
+      }
+      if (existing.department !== caller.department) {
+        throw new AppError(
+          403,
+          'DEPARTMENT_SCOPE_FORBIDDEN',
+          'HOD can only review leave applications in their own department.'
+        );
+      }
+      if (existing.approvalStatus !== 'Awaiting HOD Approval') {
+        throw new AppError(
+          409,
+          'INVALID_STATUS',
+          'Application is not awaiting HOD approval.'
+        );
+      }
+
+      if (decision === 'Forwarded to Principal') {
+        const integrity = await verifyApplicationCoverIntegrity(leaveId);
+        if (!integrity.isValid) {
+          throw new AppError(
+            422,
+            'COVER_CONFLICT',
+            'Cover integrity check failed; cannot forward to Principal.',
+            { issues: integrity.issues, slots: integrity.slots }
+          );
+        }
+      }
+
+      const nextStage =
+        decision === 'Forwarded to Principal'
+          ? 'Forwarded to Principal — Pending Final Approval'
+          : decision === 'Returned for Modification'
+          ? 'Returned by HOD — Revision Pending'
+          : 'Closed — Rejected by HOD';
+
+      const principals =
+        decision === 'Forwarded to Principal'
+          ? await prisma.user.findMany({
+              where: { primaryRole: 'Principal', deletedAt: null },
+              select: { employeeId: true },
+            })
+          : [];
+
+      const updated = await prisma.$transaction(async (tx) => {
+        const notificationsData = [
+          {
+            id: `NTF-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+            recipientId: existing.facultyId,
+            type: `HOD ${decision}`,
+            title: `Leave Update: ${decision}`,
+            message: `${existing.id} (${existing.leaveDate}): ${remarks || decision}`,
+          },
+          ...principals.map((p) => ({
+            id: `NTF-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+            recipientId: p.employeeId,
+            type: 'Leave forwarded',
+            title: `Leave Forwarded to Principal — ${existing.facultyName}`,
+            message: `${existing.leaveType} (${existing.id}, ${existing.leaveDate}) endorsed by ${caller.name}.`,
+          })),
+        ];
+        await tx.notification.createMany({ data: notificationsData });
+
+        return tx.leaveApplication.update({
+          where: { id: existing.id },
+          data: {
+            approvalStatus: decision,
+            approvalStage: nextStage,
+            hodDecision: decision,
+            hodRemarks: remarks,
+            hodActionBy: caller.name,
+            hodActionAt: new Date(),
+            approvalHistory: {
+              create: {
+                id: `HIS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+                action: `HOD Review: ${decision}`,
+                actor: caller.name,
+                actorRole: 'HOD',
+                remarks,
+              },
+            },
+          },
+          include: {
+            affectedSlots: true,
+            coverRequests: true,
+            coverAssignments: true,
+            approvalHistory: { orderBy: { timestamp: 'asc' } },
+          },
+        });
+      });
+
+      res.status(200).json(serializeLeaveApplication(updated));
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// POST /api/v1/leaves/:leaveApplicationId/principal-review
+leaveRouter.post(
+  '/:leaveApplicationId/principal-review',
+  requireAuth,
+  requireRoles('Principal'),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const caller = req.user!;
+      const leaveId = String(req.params.leaveApplicationId);
+      const { decision, remarks } = principalReviewSchema.parse(req.body);
+
+      const existing = await prisma.leaveApplication.findUnique({ where: { id: leaveId } });
+      if (!existing) {
+        throw new AppError(404, 'LEAVE_NOT_FOUND', 'Leave application not found.');
+      }
+      if (
+        existing.approvalStatus !== 'Forwarded to Principal' &&
+        existing.approvalStatus !== 'Awaiting Independent Review'
+      ) {
+        throw new AppError(
+          409,
+          'INVALID_STATUS',
+          'Application is not pending Principal review.'
+        );
+      }
+
+      let clSnapshot = existing.clEntitlementSnapshot;
+      let sclSnapshot = existing.sclEntitlementSnapshot;
+      if (decision === 'Approved by Principal') {
+        const facultyLeaves = await prisma.leaveApplication.findMany({
+          where: { facultyId: existing.facultyId },
+        });
+        const semester = resolveSemesterForDate(existing.leaveDate);
+        const meta = validateAndBuildCategoryMetadata({
+          facultyId: existing.facultyId,
+          leaveApplications: facultyLeaves,
+          excludeAppId: existing.id,
+          leaveType: existing.leaveType,
+          semester,
+          requestedDays: existing.durationDays,
+          reason: existing.reason || 'Approved leave',
+          salaryDeductionAcknowledged: true,
+        });
+        if (meta.ok) {
+          clSnapshot = (meta.clEntitlementSnapshot ?? null) as Prisma.JsonValue;
+          sclSnapshot = (meta.sclEntitlementSnapshot ?? null) as Prisma.JsonValue;
+        }
+      }
+
+      const nextStage =
+        decision === 'Approved by Principal'
+          ? 'Completed — Approved by Principal (Final)'
+          : decision === 'Returned for Modification'
+          ? 'Returned by Principal — Revision Pending'
+          : 'Closed — Rejected by Principal';
+
+      const hods = await prisma.user.findMany({
+        where: {
+          department: existing.department,
+          primaryRole: 'HOD',
+          deletedAt: null,
+        },
+        select: { employeeId: true },
+      });
+
+      const updated = await prisma.$transaction(async (tx) => {
+        const recipientIds = Array.from(
+          new Set([existing.facultyId, ...hods.map((h) => h.employeeId)])
+        );
+        await tx.notification.createMany({
+          data: recipientIds.map((rid) => ({
+            id: `NTF-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+            recipientId: rid,
+            type: `Principal ${decision}`,
+            title: `Final Leave Decision: ${decision}`,
+            message: `${existing.id} for ${existing.facultyName} (${existing.leaveDate}): ${remarks || decision}`,
+          })),
+        });
+
+        return tx.leaveApplication.update({
+          where: { id: existing.id },
+          data: {
+            approvalStatus: decision,
+            approvalStage: nextStage,
+            principalDecision: decision,
+            principalRemarks: remarks,
+            principalActionBy: caller.name,
+            principalActionAt: new Date(),
+            clEntitlementSnapshot: (clSnapshot ?? null) as Prisma.InputJsonValue,
+            sclEntitlementSnapshot: (sclSnapshot ?? null) as Prisma.InputJsonValue,
+            approvalHistory: {
+              create: {
+                id: `HIS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+                action: `Principal Review: ${decision}`,
+                actor: caller.name,
+                actorRole: 'Principal',
+                remarks,
               },
             },
           },
