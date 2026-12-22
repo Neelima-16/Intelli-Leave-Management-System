@@ -7,8 +7,13 @@ describe('Directory CRUD routes', () => {
   const app = createApp();
   const createdEmpId = '9901';
   const createdUserId = 'usr-9901';
+  const eceEmpId = '9920';
+  const eceUserId = 'usr-9920';
+  const peerHodEmpId = '9921';
+  const peerHodUserId = 'usr-9921';
   const pendingId = 'MISSING-ID-KOTI-BABU';
   const pendingActivatedUserId = 'usr-9902';
+  const pendingPwActivatedUserId = 'usr-9903';
 
   let facultyToken = '';
   let hodToken = '';
@@ -29,10 +34,37 @@ describe('Directory CRUD routes', () => {
 
   afterAll(async () => {
     await prisma.refreshToken.deleteMany({
-      where: { userId: { in: [createdUserId, pendingActivatedUserId, 'usr-cse-2159', 'usr-hod-1382', 'usr-pri-001'] } },
+      where: {
+        userId: {
+          in: [
+            createdUserId,
+            eceUserId,
+            peerHodUserId,
+            pendingActivatedUserId,
+            pendingPwActivatedUserId,
+            'usr-cse-2159',
+            'usr-hod-1382',
+            'usr-pri-001',
+          ],
+        },
+      },
     });
-    await prisma.facultyDirectory.deleteMany({ where: { id: createdEmpId } });
-    await prisma.user.deleteMany({ where: { id: { in: [createdUserId, pendingActivatedUserId] } } });
+    await prisma.facultyDirectory.deleteMany({
+      where: { id: { in: [createdEmpId, eceEmpId, peerHodEmpId] } },
+    });
+    await prisma.user.deleteMany({
+      where: {
+        id: {
+          in: [
+            createdUserId,
+            eceUserId,
+            peerHodUserId,
+            pendingActivatedUserId,
+            pendingPwActivatedUserId,
+          ],
+        },
+      },
+    });
     // Restore pending member fixture
     await prisma.facultyDirectory.update({
       where: { id: pendingId },
@@ -227,5 +259,142 @@ describe('Directory CRUD routes', () => {
       .post('/api/v1/auth/login')
       .send({ identifier: createdEmpId, password: 'Updated@2027' });
     expect(loginAfterRestore.status).toBe(200);
+  });
+
+  it('rejects weak password on create with 400 WEAK_PASSWORD', async () => {
+    const res = await request(app)
+      .post('/api/v1/directory')
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({
+        employeeId: '9919',
+        name: 'Weak Pw User',
+        email: 'weak.9919@mictech.edu.in',
+        department: 'Computer Science and Engineering',
+        password: 'weak',
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('WEAK_PASSWORD');
+  });
+
+  it('blocks HOD from PATCH/DELETE cross-dept member and peer HOD', async () => {
+    const ece = await request(app)
+      .post('/api/v1/directory')
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({
+        employeeId: eceEmpId,
+        name: 'ECE Faculty',
+        email: 'ece.9920@mictech.edu.in',
+        department: 'Electronics and Communication Engineering',
+        role: 'Faculty',
+        password: 'Strong@2026',
+      });
+    expect(ece.status).toBe(201);
+
+    const peerHod = await request(app)
+      .post('/api/v1/directory')
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({
+        employeeId: peerHodEmpId,
+        name: 'Peer CSE HOD',
+        email: 'hod.9921@mictech.edu.in',
+        department: 'Computer Science and Engineering',
+        role: 'HOD',
+        password: 'Strong@2026',
+      });
+    expect(peerHod.status).toBe(201);
+
+    const patchCross = await request(app)
+      .patch(`/api/v1/directory/${eceEmpId}`)
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({ designation: 'Blocked' });
+    expect(patchCross.status).toBe(403);
+    expect(patchCross.body.code).toBe('DEPARTMENT_SCOPE_FORBIDDEN');
+
+    const delCross = await request(app)
+      .delete(`/api/v1/directory/${eceEmpId}`)
+      .set('Authorization', `Bearer ${hodToken}`);
+    expect(delCross.status).toBe(403);
+    expect(delCross.body.code).toBe('DEPARTMENT_SCOPE_FORBIDDEN');
+
+    const patchHod = await request(app)
+      .patch(`/api/v1/directory/${peerHodEmpId}`)
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({ designation: 'Blocked' });
+    expect(patchHod.status).toBe(403);
+    expect(patchHod.body.code).toBe('ROLE_SCOPE_FORBIDDEN');
+
+    const delHod = await request(app)
+      .delete(`/api/v1/directory/${peerHodEmpId}`)
+      .set('Authorization', `Bearer ${hodToken}`);
+    expect(delHod.status).toBe(403);
+    expect(delHod.body.code).toBe('ROLE_SCOPE_FORBIDDEN');
+  });
+
+  it('allows Principal to filter directory by department', async () => {
+    const eceList = await request(app)
+      .get('/api/v1/directory?department=Electronics%20and%20Communication%20Engineering')
+      .set('Authorization', `Bearer ${principalToken}`);
+    expect(eceList.status).toBe(200);
+    expect(eceList.body.some((m: { id: string }) => m.id === eceEmpId)).toBe(true);
+    expect(eceList.body.some((m: { id: string }) => m.id === '2159')).toBe(false);
+
+    const cseList = await request(app)
+      .get('/api/v1/directory?department=Computer%20Science%20and%20Engineering')
+      .set('Authorization', `Bearer ${principalToken}`);
+    expect(cseList.status).toBe(200);
+    expect(cseList.body.some((m: { id: string }) => m.id === eceEmpId)).toBe(false);
+  });
+
+  it('scopes POST /directory/restore to caller department for HOD vs target for Principal', async () => {
+    const del = await request(app)
+      .delete(`/api/v1/directory/${eceEmpId}`)
+      .set('Authorization', `Bearer ${principalToken}`);
+    expect(del.status).toBe(200);
+
+    const hodRestore = await request(app)
+      .post('/api/v1/directory/restore')
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({ department: 'Electronics and Communication Engineering' });
+    expect(hodRestore.status).toBe(200);
+    expect(hodRestore.body.restoredCount).toBe(0);
+
+    const priRestore = await request(app)
+      .post('/api/v1/directory/restore')
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({ department: 'Electronics and Communication Engineering' });
+    expect(priRestore.status).toBe(200);
+    expect(priRestore.body.restoredCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it('activates a Pending Employee ID member directly via PATCH /directory/:memberId/password', async () => {
+    await prisma.facultyDirectory.update({
+      where: { id: pendingId },
+      data: {
+        authAccountId: null,
+        employeeId: '',
+        email: 'Not assigned (Missing ID)',
+        accountStatus: 'Pending Employee ID',
+        employmentStatus: 'Pending ID',
+        hasMissingEmployeeId: true,
+        deletedAt: null,
+      },
+    });
+
+    const res = await request(app)
+      .patch(`/api/v1/directory/${pendingId}/password`)
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({
+        newPassword: 'Strong@2027',
+        employeeId: '9903',
+        email: 'kotibabu.9903@mictech.edu.in',
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.accountId).toBe(pendingPwActivatedUserId);
+    expect(res.body.employeeId).toBe('9903');
+
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: '9903', password: 'Strong@2027' });
+    expect(login.status).toBe(200);
   });
 });
