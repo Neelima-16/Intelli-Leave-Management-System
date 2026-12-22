@@ -156,4 +156,74 @@ describe('Directory CRUD routes', () => {
       .send({ identifier: '9902', password: 'Strong@2026' });
     expect(login.status).toBe(200);
   });
+
+  it('blocks deleting protected primary accounts and caller self', async () => {
+    const delPrincipal = await request(app)
+      .delete('/api/v1/directory/usr-pri-001')
+      .set('Authorization', `Bearer ${principalToken}`);
+    expect(delPrincipal.status).toBe(403);
+    expect(delPrincipal.body.code).toBe('PROTECTED_ACCOUNT');
+
+    const delHod = await request(app)
+      .delete('/api/v1/directory/1382')
+      .set('Authorization', `Bearer ${principalToken}`);
+    expect(delHod.status).toBe(403);
+    expect(delHod.body.code).toBe('PROTECTED_ACCOUNT');
+
+    const delSelf = await request(app)
+      .delete('/api/v1/directory/1382')
+      .set('Authorization', `Bearer ${hodToken}`);
+    expect(delSelf.status).toBe(403);
+    expect(delSelf.body.code).toBe('PROTECTED_ACCOUNT');
+  });
+
+  it('resets member password, soft-deletes, hides deleted, and restores', async () => {
+    const loginBefore = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: createdEmpId, password: 'Strong@2026' });
+    const oldRefresh = loginBefore.body.refreshToken;
+
+    const pwRes = await request(app)
+      .patch(`/api/v1/directory/${createdEmpId}/password`)
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({ newPassword: 'Updated@2027' });
+    expect(pwRes.status).toBe(200);
+
+    const oldRefreshRes = await request(app)
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: oldRefresh });
+    expect(oldRefreshRes.status).toBe(401);
+
+    const newLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: createdEmpId, password: 'Updated@2027' });
+    expect(newLogin.status).toBe(200);
+
+    const delRes = await request(app)
+      .delete(`/api/v1/directory/${createdEmpId}`)
+      .set('Authorization', `Bearer ${hodToken}`);
+    expect(delRes.status).toBe(200);
+
+    const listDefault = await request(app)
+      .get('/api/v1/directory')
+      .set('Authorization', `Bearer ${hodToken}`);
+    expect(listDefault.body.some((m: { id: string }) => m.id === createdEmpId)).toBe(false);
+
+    const listWithDeleted = await request(app)
+      .get('/api/v1/directory?includeDeleted=true')
+      .set('Authorization', `Bearer ${hodToken}`);
+    expect(listWithDeleted.body.some((m: { id: string }) => m.id === createdEmpId)).toBe(true);
+
+    const restoreRes = await request(app)
+      .post('/api/v1/directory/restore')
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({});
+    expect(restoreRes.status).toBe(200);
+    expect(restoreRes.body.restoredCount).toBeGreaterThanOrEqual(1);
+
+    const loginAfterRestore = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: createdEmpId, password: 'Updated@2027' });
+    expect(loginAfterRestore.status).toBe(200);
+  });
 });
