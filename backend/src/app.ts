@@ -8,6 +8,7 @@ import { verifyCsrf } from './middleware/auth.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { coverRouter } from './modules/covers/cover.routes.js';
 import { directoryRouter } from './modules/directory/directory.routes.js';
+import { eventsRouter } from './modules/events/events.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { leaveRouter } from './modules/leaves/leave.routes.js';
 import { notificationRouter } from './modules/notifications/notification.routes.js';
@@ -37,6 +38,7 @@ export function createApp() {
   api.use('/covers', coverRouter);
   api.use('/workspace', workspaceRouter);
   api.use('/notifications', notificationRouter);
+  api.use('/events', eventsRouter);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);
