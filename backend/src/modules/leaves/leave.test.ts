@@ -170,7 +170,18 @@ describe('Leave routes (Stage 5A balances & list)', () => {
     tempIds.push(ok.body.id);
     expect(ok.body.supportingDocName).toBe('medical-note.pdf');
     expect(typeof ok.body.supportingDocPath).toBe('string');
+    expect(ok.body.supportingDocUrl).toBe(`/api/v1/leaves/${encodeURIComponent(ok.body.id)}/attachment`);
     uploadedFiles.push(ok.body.supportingDocPath);
+
+    const unauthDl = await request(app).get(ok.body.supportingDocUrl);
+    expect(unauthDl.status).toBe(401);
+
+    const hodDl = await request(app)
+      .get(ok.body.supportingDocUrl)
+      .set('Authorization', `Bearer ${hodToken}`);
+    expect(hodDl.status).toBe(200);
+    expect(hodDl.headers['x-content-type-options']).toBe('nosniff');
+    expect(hodDl.headers['content-disposition']).toContain('medical-note.pdf');
   });
 
   it('requires salary deduction ack on excess CL, allows over-quota SCL without blocking', async () => {
