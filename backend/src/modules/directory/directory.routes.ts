@@ -451,6 +451,9 @@ directoryRouter.patch(
       assertManageScope(caller, member.department, member.role);
       const passwordHash = await bcrypt.hash(newPassword, 10);
       const now = new Date();
+      let resolvedAccountId = member.authAccountId;
+      let resolvedEmployeeId = employeeId ?? (member.employeeId || '');
+      let resolvedEmail = (email ?? member.email ?? '').trim().toLowerCase();
 
       await prisma.$transaction(async (tx) => {
         if (member.authAccountId) {
@@ -465,8 +468,8 @@ directoryRouter.patch(
           return;
         }
 
-        const nextEmpId = employeeId ?? (member.employeeId || '');
-        const nextEmail = (email ?? member.email ?? '').trim().toLowerCase();
+        const nextEmpId = resolvedEmployeeId;
+        const nextEmail = resolvedEmail;
         if (!nextEmpId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
           throw new AppError(
             400,
@@ -505,9 +508,17 @@ directoryRouter.patch(
             hasMissingEmployeeId: false,
           },
         });
+        resolvedAccountId = newUserId;
+        resolvedEmployeeId = nextEmpId;
+        resolvedEmail = nextEmail;
       });
 
-      res.status(200).json({ message: 'Password updated successfully.' });
+      res.status(200).json({
+        message: 'Password updated successfully.',
+        accountId: resolvedAccountId,
+        employeeId: resolvedEmployeeId,
+        email: resolvedEmail,
+      });
     } catch (err) {
       next(err);
     }

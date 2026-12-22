@@ -188,6 +188,8 @@ describe('Directory CRUD routes', () => {
       .set('Authorization', `Bearer ${hodToken}`)
       .send({ newPassword: 'Updated@2027' });
     expect(pwRes.status).toBe(200);
+    expect(pwRes.body.accountId).toBe(createdUserId);
+    expect(pwRes.body.employeeId).toBe(createdEmpId);
 
     const oldRefreshRes = await request(app)
       .post('/api/v1/auth/refresh')

@@ -167,6 +167,8 @@ describe('Two-tier approval pipeline', () => {
       .set('Authorization', `Bearer ${hodToken}`);
     expect(submitted.status).toBe(200);
     expect(submitted.body.approvalStatus).toBe('Awaiting Independent Review');
+    expect(submitted.body.status).toBe('Awaiting Independent Review');
+    expect(submitted.body.isHodSelfApplication).toBe(true);
 
     const selfApprove = await request(app)
       .post(`/api/v1/leaves/${leaveId}/hod-review`)
