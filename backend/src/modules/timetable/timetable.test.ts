@@ -2,10 +2,14 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
+import { normalizeTime } from './timetable.helpers.js';
 
 describe('Timetable routes', () => {
   const app = createApp();
   const createdIds: string[] = [];
+  const tempDept = 'Test Timetable Dept';
+  const tempHodEmpId = '9940';
+  const tempFacEmpId = '9941';
 
   let facultyToken = '';
   let hodToken = '';
@@ -28,8 +32,19 @@ describe('Timetable routes', () => {
     if (createdIds.length > 0) {
       await prisma.timetableEntry.deleteMany({ where: { id: { in: createdIds } } });
     }
+    await prisma.timetableEntry.deleteMany({ where: { department: tempDept } });
+    await prisma.facultyDirectory.deleteMany({
+      where: { id: { in: [tempHodEmpId, tempFacEmpId] } },
+    });
     await prisma.refreshToken.deleteMany({
-      where: { userId: { in: ['usr-cse-2159', 'usr-hod-1382', 'usr-pri-001'] } },
+      where: {
+        userId: {
+          in: [`usr-${tempHodEmpId}`, `usr-${tempFacEmpId}`, 'usr-cse-2159', 'usr-hod-1382', 'usr-pri-001'],
+        },
+      },
+    });
+    await prisma.user.deleteMany({
+      where: { id: { in: [`usr-${tempHodEmpId}`, `usr-${tempFacEmpId}`] } },
     });
     await prisma.$disconnect();
   });
@@ -283,5 +298,177 @@ describe('Timetable routes', () => {
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_FAILED');
     expect(await prisma.timetableEntry.count()).toBe(before);
+  });
+
+  it('normalizes Excel serial numbers and 12h AM/PM strings', () => {
+    expect(normalizeTime(0.375)).toBe('09:00');
+    expect(normalizeTime(0.625)).toBe('15:00');
+    expect(normalizeTime(0)).toBe('00:00');
+    expect(normalizeTime('9:30 AM')).toBe('09:30');
+    expect(normalizeTime('12:00 AM')).toBe('00:00');
+    expect(normalizeTime('12:30 PM')).toBe('12:30');
+    expect(normalizeTime('1:15 PM')).toBe('13:15');
+    expect(normalizeTime('13:00 PM')).toBe('');
+    expect(normalizeTime('25:00')).toBe('');
+    expect(normalizeTime('')).toBe('');
+  });
+
+  it('allows combined Period 8 (Remedial) across different sections', async () => {
+    const first = await request(app)
+      .post('/api/v1/timetable')
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({
+        employeeId: '2159',
+        department: 'Computer Science and Engineering',
+        day: 'Saturday',
+        startTime: '16:10',
+        endTime: '17:00',
+        subject: 'Operating Systems (Remedial)',
+        className: 'CSE III-A',
+        room: 'LH-101',
+      });
+    expect(first.status).toBe(201);
+    createdIds.push(first.body.id);
+
+    const second = await request(app)
+      .post('/api/v1/timetable')
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({
+        employeeId: '2159',
+        department: 'Computer Science and Engineering',
+        day: 'Saturday',
+        startTime: '16:10',
+        endTime: '17:00',
+        subject: 'Operating Systems (Remedial)',
+        className: 'CSE III-B',
+        room: 'LH-101',
+      });
+    expect(second.status).toBe(201);
+    createdIds.push(second.body.id);
+  });
+
+  it('rejects Pending Employee ID faculty on POST /timetable with 400', async () => {
+    const res = await request(app)
+      .post('/api/v1/timetable')
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({
+        employeeId: 'MISSING-ID-KOTI-BABU',
+        department: 'Computer Science and Engineering',
+        day: 'Saturday',
+        startTime: '17:00',
+        endTime: '18:00',
+        subject: 'Operating Systems (OS)',
+        className: 'CSE III-A',
+        room: 'LH-101',
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('replaces department timetable cleanly on isolated dept without touching CSE', async () => {
+    const cseBefore = await prisma.timetableEntry.count({
+      where: { department: 'Computer Science and Engineering' },
+    });
+
+    await request(app)
+      .post('/api/v1/directory')
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({
+        employeeId: tempHodEmpId,
+        name: 'Temp Dept HOD',
+        email: 'hod.9940@mictech.edu.in',
+        department: tempDept,
+        role: 'HOD',
+        password: 'Strong@2026',
+      })
+      .expect(201);
+
+    await request(app)
+      .post('/api/v1/directory')
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({
+        employeeId: tempFacEmpId,
+        name: 'Temp Dept Faculty',
+        email: 'fac.9941@mictech.edu.in',
+        department: tempDept,
+        role: 'Faculty',
+        password: 'Strong@2026',
+      })
+      .expect(201);
+
+    const tempHodLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: tempHodEmpId, password: 'Strong@2026' });
+    const tempHodToken = tempHodLogin.body.accessToken;
+
+    const first = await request(app)
+      .post('/api/v1/timetable/import')
+      .set('Authorization', `Bearer ${tempHodToken}`)
+      .send({
+        department: tempDept,
+        mode: 'replace',
+        entries: [
+          {
+            id: 'TT-REPL-1',
+            employeeId: tempFacEmpId,
+            department: tempDept,
+            day: 'Monday',
+            startTime: '09:00',
+            endTime: '10:00',
+            subject: 'Math I',
+            className: 'TEST III-A',
+            room: 'T-101',
+          },
+          {
+            id: 'TT-REPL-2',
+            employeeId: tempFacEmpId,
+            department: tempDept,
+            day: 'Monday',
+            startTime: '10:00',
+            endTime: '11:00',
+            subject: 'Math II',
+            className: 'TEST III-A',
+            room: 'T-101',
+          },
+        ],
+      });
+    expect(first.status).toBe(200);
+    expect(first.body.importedCount).toBe(2);
+
+    const second = await request(app)
+      .post('/api/v1/timetable/import')
+      .set('Authorization', `Bearer ${tempHodToken}`)
+      .send({
+        department: tempDept,
+        mode: 'replace',
+        entries: [
+          {
+            id: 'TT-REPL-3',
+            employeeId: tempFacEmpId,
+            department: tempDept,
+            day: 'Tuesday',
+            startTime: '09:00',
+            endTime: '10:00',
+            subject: 'Physics',
+            className: 'TEST III-A',
+            room: 'T-102',
+          },
+        ],
+      });
+    expect(second.status).toBe(200);
+    expect(second.body.mode).toBe('replace');
+    expect(second.body.importedCount).toBe(1);
+
+    const list = await request(app)
+      .get(`/api/v1/timetable?department=${encodeURIComponent(tempDept)}`)
+      .set('Authorization', `Bearer ${tempHodToken}`);
+    expect(list.status).toBe(200);
+    expect(list.body).toHaveLength(1);
+    expect(list.body[0].id).toBe('TT-REPL-3');
+
+    const cseAfter = await prisma.timetableEntry.count({
+      where: { department: 'Computer Science and Engineering' },
+    });
+    expect(cseAfter).toBe(cseBefore);
   });
 });
