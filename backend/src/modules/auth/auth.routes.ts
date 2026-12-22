@@ -6,6 +6,7 @@ import { env } from '../../config/env.js';
 import { AppError } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth, type AuthenticatedRequest } from '../../middleware/auth.js';
+import { authRateLimiter } from '../../middleware/rateLimit.js';
 import {
   OTP_EXPIRY_MS,
   OTP_MAX_ATTEMPTS,
@@ -92,7 +93,7 @@ async function findActiveUserByIdentifier(identifier: string) {
 }
 
 // POST /api/v1/auth/login
-authRouter.post('/login', async (req, res, next) => {
+authRouter.post('/login', authRateLimiter, async (req, res, next) => {
   try {
     const { identifier, password, rememberMe } = loginSchema.parse(req.body);
     const user = await findActiveUserByIdentifier(identifier);
@@ -209,7 +210,7 @@ authRouter.get('/me', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // POST /api/v1/auth/forgot-password
-authRouter.post('/forgot-password', async (req, res, next) => {
+authRouter.post('/forgot-password', authRateLimiter, async (req, res, next) => {
   try {
     const { identifier } = forgotPasswordSchema.parse(req.body);
     const now = new Date();
@@ -262,7 +263,7 @@ authRouter.post('/forgot-password', async (req, res, next) => {
 });
 
 // POST /api/v1/auth/verify-otp
-authRouter.post('/verify-otp', async (req, res, next) => {
+authRouter.post('/verify-otp', authRateLimiter, async (req, res, next) => {
   try {
     const { identifier, otp, sessionToken } = verifyOtpSchema.parse(req.body);
     const otpSession = sessionToken

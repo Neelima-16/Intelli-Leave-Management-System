@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth, type AuthenticatedRequest } from '../../middleware/auth.js';
+import { supportRateLimiter } from '../../middleware/rateLimit.js';
 import {
   calculateFacultyClSummary,
   calculateFacultySclSummary,
@@ -29,7 +30,7 @@ const assistantSchema = z.object({
 });
 
 // POST /api/v1/support/inquiries (public)
-supportRouter.post('/inquiries', async (req, res, next) => {
+supportRouter.post('/inquiries', supportRateLimiter, async (req, res, next) => {
   try {
     const body = inquirySchema.parse(req.body);
     const created = await prisma.supportInquiry.create({ data: body });
