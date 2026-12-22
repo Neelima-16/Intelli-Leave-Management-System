@@ -9,6 +9,7 @@ import {
   type AuthenticatedRequest,
 } from '../../middleware/auth.js';
 import { validatePasswordStrength, type UserSession } from '../auth/auth.utils.js';
+import { emitWorkspaceEvent } from '../events/events.hub.js';
 
 export const directoryRouter = Router();
 
@@ -283,6 +284,7 @@ directoryRouter.post(
         }),
       ]);
 
+      emitWorkspaceEvent('directory.updated', { id: member.id, department: member.department });
       res.status(201).json(toDirectoryResponse(member));
     } catch (err) {
       next(err);
@@ -415,6 +417,7 @@ directoryRouter.patch(
         });
       });
 
+      emitWorkspaceEvent('directory.updated', { id: updated.id, department: updated.department });
       res.status(200).json(toDirectoryResponse(updated));
     } catch (err) {
       next(err);
@@ -579,6 +582,7 @@ directoryRouter.delete(
         }
       });
 
+      emitWorkspaceEvent('directory.updated', { id: member.id, department: member.department });
       res.status(200).json({ message: 'Member soft-deleted successfully.', id: member.id });
     } catch (err) {
       next(err);
@@ -631,6 +635,7 @@ directoryRouter.post(
         }
       });
 
+      emitWorkspaceEvent('directory.updated', { restoredCount: toRestore.length });
       res.status(200).json({ restoredCount: toRestore.length });
     } catch (err) {
       next(err);

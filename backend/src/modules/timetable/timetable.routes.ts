@@ -9,6 +9,7 @@ import {
   type AuthenticatedRequest,
 } from '../../middleware/auth.js';
 import { isHodOnly, isPrincipal } from '../directory/directory.routes.js';
+import { emitWorkspaceEvent } from '../events/events.hub.js';
 import { validateTimetableEntry } from './timetable.helpers.js';
 
 export const timetableRouter = Router();
@@ -134,6 +135,7 @@ timetableRouter.post(
         },
       });
 
+      emitWorkspaceEvent('timetable.updated', { id: created.id, department: created.department });
       res.status(201).json(created);
     } catch (err) {
       next(err);
@@ -220,6 +222,7 @@ timetableRouter.post(
         await tx.timetableEntry.createMany({ data: toInsert });
       });
 
+      emitWorkspaceEvent('timetable.updated', { department, mode, importedCount: toInsert.length });
       res.status(200).json({
         mode,
         importedCount: toInsert.length,
@@ -293,6 +296,7 @@ timetableRouter.patch(
         data: check.normalizedEntry,
       });
 
+      emitWorkspaceEvent('timetable.updated', { id: updated.id, department: updated.department });
       res.status(200).json(updated);
     } catch (err) {
       next(err);
@@ -318,6 +322,7 @@ timetableRouter.delete(
       assertHodDepartment(caller, existing.department);
       await prisma.timetableEntry.delete({ where: { id: entryId } });
 
+      emitWorkspaceEvent('timetable.updated', { id: entryId, department: existing.department });
       res.status(200).json({ message: 'Timetable entry deleted.', id: entryId });
     } catch (err) {
       next(err);

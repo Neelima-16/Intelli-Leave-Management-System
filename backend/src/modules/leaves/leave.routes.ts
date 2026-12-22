@@ -7,6 +7,7 @@ import { prisma } from '../../lib/prisma.js';
 import { requireAuth, requireRoles, type AuthenticatedRequest } from '../../middleware/auth.js';
 import { verifyApplicationCoverIntegrity } from '../covers/cover.service.js';
 import { isHodOnly, isPrincipal } from '../directory/directory.routes.js';
+import { emitWorkspaceEvent } from '../events/events.hub.js';
 import {
   calculateFacultyClSummary,
   calculateFacultySclSummary,
@@ -268,6 +269,7 @@ leaveRouter.post(
         });
       });
 
+      emitWorkspaceEvent('leave.updated', { leaveApplicationId: created.id });
       res.status(201).json(serializeLeaveApplication(created));
     } catch (err) {
       next(err);
@@ -425,6 +427,7 @@ leaveRouter.patch(
         });
       });
 
+      emitWorkspaceEvent('leave.updated', { leaveApplicationId: updated.id });
       res.status(200).json(serializeLeaveApplication(updated));
     } catch (err) {
       next(err);
@@ -515,6 +518,7 @@ leaveRouter.post(
         });
       });
 
+      emitWorkspaceEvent('leave.updated', { leaveApplicationId: updated.id });
       res.status(200).json(serializeLeaveApplication(updated));
     } catch (err) {
       next(err);
@@ -630,6 +634,7 @@ leaveRouter.post(
         });
       });
 
+      emitWorkspaceEvent('leave.updated', { leaveApplicationId: updated.id });
       res.status(200).json(serializeLeaveApplication(updated));
     } catch (err) {
       next(err);
@@ -752,6 +757,7 @@ leaveRouter.post(
         });
       });
 
+      emitWorkspaceEvent('leave.updated', { leaveApplicationId: updated.id });
       res.status(200).json(serializeLeaveApplication(updated));
     } catch (err) {
       next(err);
@@ -868,6 +874,7 @@ leaveRouter.post(
         });
       });
 
+      emitWorkspaceEvent('leave.updated', { leaveApplicationId: updated.id });
       res.status(200).json(serializeLeaveApplication(updated));
     } catch (err) {
       next(err);

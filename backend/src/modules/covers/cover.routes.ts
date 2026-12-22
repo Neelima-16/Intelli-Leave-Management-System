@@ -5,6 +5,7 @@ import { AppError } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth, type AuthenticatedRequest } from '../../middleware/auth.js';
 import { isHodOnly, isPrincipal } from '../directory/directory.routes.js';
+import { emitWorkspaceEvent } from '../events/events.hub.js';
 import { inferYearAndSemester } from '../timetable/timetable.helpers.js';
 import {
   findSubstituteConflicts,
@@ -163,6 +164,8 @@ coverRouter.post('/requests', requireAuth, async (req: AuthenticatedRequest, res
       return reqRow;
     });
 
+    emitWorkspaceEvent('cover.updated', { leaveApplicationId: app.id, requestId: created.id });
+    emitWorkspaceEvent('notification.created', { recipientId: body.substituteId, leaveApplicationId: app.id });
     res.status(201).json(created);
   } catch (err) {
     next(err);
@@ -253,6 +256,8 @@ coverRouter.post(
         return row;
       });
 
+      emitWorkspaceEvent('cover.updated', { leaveApplicationId: coverReq.leaveApplicationId, requestId: updated.id });
+      emitWorkspaceEvent('notification.created', { recipientId: coverReq.requesterId, leaveApplicationId: coverReq.leaveApplicationId });
       res.status(200).json(updated);
     } catch (err) {
       next(err);
