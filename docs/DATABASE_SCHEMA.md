@@ -1,10 +1,8 @@
-# Database Schema Visualization (Supabase Style)
+# Database Schema
 
-Source of truth: [schema.prisma](../backend/prisma/schema.prisma) — **PostgreSQL**, **13 application tables** (plus Prisma's internal `_prisma_migrations`).
+Source: [schema.prisma](../backend/prisma/schema.prisma) — PostgreSQL, 13 tables.
 
----
-
-## 1. Visual Entity-Relationship Diagram
+## Entity-Relationship Diagram
 
 ```mermaid
 erDiagram
@@ -17,13 +15,13 @@ erDiagram
     leave_applications ||--o{ cover_assignments : "leave_application_id (CASCADE)"
     leave_applications ||--o{ approval_history : "leave_application_id (CASCADE)"
 
-    users ||..o| faculty_directory : "auth_account_id (logical)"
-    faculty_directory ||..o{ timetables : "employee_id (logical)"
-    faculty_directory ||..o{ leave_applications : "faculty_id (logical)"
-    timetables ||..o{ affected_slots : "timetable_entry_id (logical)"
-    affected_slots ||..o{ cover_requests : "class_slot_id (logical)"
-    affected_slots ||..o{ cover_assignments : "class_slot_id (logical)"
-    users ||..o{ notifications : "recipient_id (logical)"
+    users ||..o| faculty_directory : "auth_account_id"
+    faculty_directory ||..o{ timetables : "employee_id"
+    faculty_directory ||..o{ leave_applications : "faculty_id"
+    timetables ||..o{ affected_slots : "timetable_entry_id"
+    affected_slots ||..o{ cover_requests : "class_slot_id"
+    affected_slots ||..o{ cover_assignments : "class_slot_id"
+    users ||..o{ notifications : "recipient_id"
 
     users {
         text id PK
@@ -229,21 +227,16 @@ erDiagram
     }
 ```
 
-> [!NOTE]
-> Solid lines (`||--o{`) are **enforced PostgreSQL foreign keys** with `ON DELETE CASCADE`. Dotted lines (`||..o{`) are **logical references** enforced in the application layer (allowing soft-deletes, pending members without employee IDs, and historical snapshots to stay intact).
+Solid lines are enforced foreign keys (`ON DELETE CASCADE`); dotted lines are logical app-level references.
 
----
+## Tables
 
-## 2. Individual Table Schemas
-
-### Auth & Security Cluster
-
-#### `users`
+### `users`
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | — |
-| 💎 UK | `employee_id` | `text` | NO | — |
-| 💎 UK | `email` | `text` | NO | — |
+| PK | `id` | `text` | NO | — |
+| UK | `employee_id` | `text` | NO | — |
+| UK | `email` | `text` | NO | — |
 | | `password_hash` | `text` | NO | — |
 | | `name` | `text` | NO | — |
 | | `designation` | `text` | NO | — |
@@ -259,23 +252,23 @@ erDiagram
 | | `created_at` | `timestamptz` | NO | `now()` |
 | | `updated_at` | `timestamptz` | NO | `@updatedAt` |
 
-#### `refresh_tokens`
+### `refresh_tokens`
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | `cuid()` |
-| 🔗 FK | `user_id` → `users.id` (`CASCADE`) | `text` | NO | — |
-| 💎 UK | `token_hash` | `text` | NO | — |
+| PK | `id` | `text` | NO | `cuid()` |
+| FK | `user_id` → `users.id` (`CASCADE`) | `text` | NO | — |
+| UK | `token_hash` | `text` | NO | — |
 | | `expires_at` | `timestamptz` | NO | — |
 | | `revoked_at` | `timestamptz` | YES | `NULL` |
 | | `created_at` | `timestamptz` | NO | `now()` |
 
-#### `otp_sessions`
+### `otp_sessions`
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | `cuid()` |
-| 🔗 FK | `user_id` → `users.id` (`CASCADE`) | `text` | NO | — |
+| PK | `id` | `text` | NO | `cuid()` |
+| FK | `user_id` → `users.id` (`CASCADE`) | `text` | NO | — |
 | | `identifier` | `text` | NO | — |
-| 💎 UK | `session_token` | `text` | NO | — |
+| UK | `session_token` | `text` | NO | — |
 | | `otp_hash` | `text` | NO | — |
 | | `attempts` | `int4` | NO | `0` |
 | | `expires_at` | `timestamptz` | NO | — |
@@ -283,31 +276,27 @@ erDiagram
 | | `consumed_at` | `timestamptz` | YES | `NULL` |
 | | `created_at` | `timestamptz` | NO | `now()` |
 
-#### `reset_tokens`
+### `reset_tokens`
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | `cuid()` |
-| 🔗 FK | `user_id` → `users.id` (`CASCADE`) | `text` | NO | — |
-| 💎 UK | `token_hash` | `text` | NO | — |
+| PK | `id` | `text` | NO | `cuid()` |
+| FK | `user_id` → `users.id` (`CASCADE`) | `text` | NO | — |
+| UK | `token_hash` | `text` | NO | — |
 | | `expires_at` | `timestamptz` | NO | — |
 | | `consumed_at` | `timestamptz` | YES | `NULL` |
 | | `created_at` | `timestamptz` | NO | `now()` |
 
----
-
-### Directory & Timetable Cluster
-
-#### `faculty_directory`
+### `faculty_directory`
 Indexes: `(department)`, `(employee_id)`.
 
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | — |
+| PK | `id` | `text` | NO | — |
 | | `auth_account_id` | `text` | YES | `NULL` |
-| 🔎 IDX | `employee_id` | `text` | YES | `NULL` |
+| IDX | `employee_id` | `text` | YES | `NULL` |
 | | `name` | `text` | NO | — |
 | | `email` | `text` | YES | `NULL` |
-| 🔎 IDX | `department` | `text` | NO | — |
+| IDX | `department` | `text` | NO | — |
 | | `role` | `text` | NO | `'Faculty'` |
 | | `roles` | `jsonb` | NO | — |
 | | `is_teaching_hod` | `boolean` | NO | `false` |
@@ -322,16 +311,16 @@ Indexes: `(department)`, `(employee_id)`.
 | | `created_at` | `timestamptz` | NO | `now()` |
 | | `updated_at` | `timestamptz` | NO | `@updatedAt` |
 
-#### `timetables`
+### `timetables`
 Indexes: `(department, day, semester)`, `(employee_id, day)`.
 
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | — |
-| 🔎 IDX | `employee_id` | `text` | NO | — |
+| PK | `id` | `text` | NO | — |
+| IDX | `employee_id` | `text` | NO | — |
 | | `faculty_name` | `text` | NO | — |
-| 🔎 IDX | `department` | `text` | NO | — |
-| 🔎 IDX | `day` | `text` | NO | — |
+| IDX | `department` | `text` | NO | — |
+| IDX | `day` | `text` | NO | — |
 | | `period` | `int4` | YES | `NULL` |
 | | `start_time` | `text` | NO | — |
 | | `end_time` | `text` | NO | — |
@@ -339,27 +328,23 @@ Indexes: `(department, day, semester)`, `(employee_id, day)`.
 | | `class_name` | `text` | NO | — |
 | | `room` | `text` | YES | `NULL` |
 | | `year_of_study` | `text` | YES | `NULL` |
-| 🔎 IDX | `semester` | `text` | YES | `NULL` |
+| IDX | `semester` | `text` | YES | `NULL` |
 | | `created_at` | `timestamptz` | NO | `now()` |
 | | `updated_at` | `timestamptz` | NO | `@updatedAt` |
 
----
-
-### Leaves, Covers & Approvals Cluster
-
-#### `leave_applications`
+### `leave_applications`
 Indexes: `(faculty_id, semester_id)`, `(department, approval_status)`.
 
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | — |
-| 🔎 IDX | `faculty_id` | `text` | NO | — |
+| PK | `id` | `text` | NO | — |
+| IDX | `faculty_id` | `text` | NO | — |
 | | `faculty_name` | `text` | NO | — |
-| 🔎 IDX | `department` | `text` | NO | — |
+| IDX | `department` | `text` | NO | — |
 | | `leave_date` | `text` | NO | — |
 | | `leave_end_date` | `text` | YES | `NULL` |
 | | `duration_days` | `int4` | NO | `1` |
-| 🔎 IDX | `semester_id` | `text` | NO | — |
+| IDX | `semester_id` | `text` | NO | — |
 | | `semester_label` | `text` | YES | `NULL` |
 | | `timetable_semester` | `text` | YES | `NULL` |
 | | `leave_type` | `text` | NO | — |
@@ -369,7 +354,7 @@ Indexes: `(faculty_id, semester_id)`, `(department, approval_status)`.
 | | `salary_deduction_acknowledged` | `boolean` | NO | `false` |
 | | `cl_entitlement_snapshot` | `jsonb` | YES | `NULL` |
 | | `scl_entitlement_snapshot` | `jsonb` | YES | `NULL` |
-| 🔎 IDX | `approval_status` | `text` | NO | — |
+| IDX | `approval_status` | `text` | NO | — |
 | | `approval_stage` | `text` | YES | `NULL` |
 | | `requires_independent_review` | `boolean` | NO | `false` |
 | | `hod_decision` | `text` | YES | `NULL` |
@@ -383,13 +368,13 @@ Indexes: `(faculty_id, semester_id)`, `(department, approval_status)`.
 | | `created_at` | `timestamptz` | NO | `now()` |
 | | `updated_at` | `timestamptz` | NO | `@updatedAt` |
 
-#### `affected_slots`
+### `affected_slots`
 Indexes: `(leave_application_id)`.
 
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | — |
-| 🔗 FK | `leave_application_id` → `leave_applications.id` (`CASCADE`) | `text` | NO | — |
+| PK | `id` | `text` | NO | — |
+| FK | `leave_application_id` → `leave_applications.id` (`CASCADE`) | `text` | NO | — |
 | | `timetable_entry_id` | `text` | YES | `NULL` |
 | | `date` | `text` | NO | — |
 | | `period` | `int4` | YES | `NULL` |
@@ -401,13 +386,13 @@ Indexes: `(leave_application_id)`.
 | | `year_of_study` | `text` | YES | `NULL` |
 | | `semester` | `text` | YES | `NULL` |
 
-#### `cover_requests`
+### `cover_requests`
 Indexes: `(substitute_id, status)`, `(leave_application_id)`.
 
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | — |
-| 🔗 FK | `leave_application_id` → `leave_applications.id` (`CASCADE`) | `text` | NO | — |
+| PK | `id` | `text` | NO | — |
+| FK | `leave_application_id` → `leave_applications.id` (`CASCADE`) | `text` | NO | — |
 | | `class_slot_id` | `text` | NO | — |
 | | `leave_date` | `text` | NO | — |
 | | `period` | `int4` | YES | `NULL` |
@@ -418,64 +403,60 @@ Indexes: `(substitute_id, status)`, `(leave_application_id)`.
 | | `department` | `text` | NO | — |
 | | `requester_id` | `text` | NO | — |
 | | `requester_name` | `text` | NO | — |
-| 🔎 IDX | `substitute_id` | `text` | NO | — |
+| IDX | `substitute_id` | `text` | NO | — |
 | | `substitute_name` | `text` | NO | — |
-| 🔎 IDX | `status` | `text` | NO | `'Pending'` |
+| IDX | `status` | `text` | NO | `'Pending'` |
 | | `created_at` | `timestamptz` | NO | `now()` |
 | | `responded_at` | `timestamptz` | YES | `NULL` |
 
-#### `cover_assignments`
+### `cover_assignments`
 Indexes: `(substitute_id, leave_date)`, `(leave_application_id)`.
 
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | — |
-| 🔗 FK | `leave_application_id` → `leave_applications.id` (`CASCADE`) | `text` | NO | — |
+| PK | `id` | `text` | NO | — |
+| FK | `leave_application_id` → `leave_applications.id` (`CASCADE`) | `text` | NO | — |
 | | `class_slot_id` | `text` | NO | — |
-| 🔎 IDX | `leave_date` | `text` | NO | — |
+| IDX | `leave_date` | `text` | NO | — |
 | | `period` | `int4` | YES | `NULL` |
 | | `start_time` | `text` | NO | — |
 | | `end_time` | `text` | NO | — |
 | | `class_name` | `text` | NO | — |
 | | `subject` | `text` | NO | — |
-| 🔎 IDX | `substitute_id` | `text` | NO | — |
+| IDX | `substitute_id` | `text` | NO | — |
 | | `substitute_name` | `text` | NO | — |
 | | `assigned_at` | `timestamptz` | NO | `now()` |
 
-#### `approval_history`
+### `approval_history`
 Indexes: `(leave_application_id)`.
 
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | — |
-| 🔗 FK | `leave_application_id` → `leave_applications.id` (`CASCADE`) | `text` | NO | — |
+| PK | `id` | `text` | NO | — |
+| FK | `leave_application_id` → `leave_applications.id` (`CASCADE`) | `text` | NO | — |
 | | `action` | `text` | NO | — |
 | | `actor` | `text` | NO | — |
 | | `actor_role` | `text` | NO | — |
 | | `remarks` | `text` | NO | `''` |
 | | `timestamp` | `timestamptz` | NO | `now()` |
 
----
-
-### Notifications & Support Cluster
-
-#### `notifications`
+### `notifications`
 Indexes: `(recipient_id, read)`.
 
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | — |
-| 🔎 IDX | `recipient_id` | `text` | NO | — |
+| PK | `id` | `text` | NO | — |
+| IDX | `recipient_id` | `text` | NO | — |
 | | `type` | `text` | NO | — |
 | | `title` | `text` | NO | — |
 | | `message` | `text` | NO | — |
-| 🔎 IDX | `read` | `boolean` | NO | `false` |
+| IDX | `read` | `boolean` | NO | `false` |
 | | `timestamp` | `timestamptz` | NO | `now()` |
 
-#### `support_inquiries`
+### `support_inquiries`
 | Key | Column | Type | Nullable | Default |
 | :--- | :--- | :--- | :--- | :--- |
-| 🔑 PK | `id` | `text` | NO | `cuid()` |
+| PK | `id` | `text` | NO | `cuid()` |
 | | `name` | `text` | NO | — |
 | | `department` | `text` | NO | — |
 | | `email` | `text` | NO | — |
