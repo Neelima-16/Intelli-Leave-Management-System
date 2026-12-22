@@ -6,6 +6,8 @@
   "description": "Intelli Leave Management System - Final-Year B.Tech Institutional Web Application (Phase 1)",
   "scripts": {
     "dev": "vite --host",
+    "dev:api": "npm --prefix backend run dev",
+    "dev:all": "concurrently -k -n web,api -c cyan,green \"npm run dev\" \"npm run dev:api\"",
     "build": "vite build",
     "preview": "vite preview --host"
   },
@@ -18,6 +20,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
     "vite": "^8.4.4"
   }
 }
