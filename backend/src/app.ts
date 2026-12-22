@@ -8,6 +8,7 @@ import { verifyCsrf } from './middleware/auth.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { directoryRouter } from './modules/directory/directory.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { timetableRouter } from './modules/timetable/timetable.routes.js';
 
 export function createApp() {
   const app = express();
@@ -27,6 +28,7 @@ export function createApp() {
   api.use('/health', healthRouter);
   api.use('/auth', authRouter);
   api.use('/directory', directoryRouter);
+  api.use('/timetable', timetableRouter);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);
