@@ -270,6 +270,7 @@ describe('Leave routes (Stage 5A balances & list)', () => {
       .set('Authorization', `Bearer ${facultyToken}`);
     expect(cancelled.status).toBe(200);
     expect(cancelled.body.approvalStatus).toBe('Cancelled');
+    expect(cancelled.body.status).toBe('Cancelled');
     expect(cancelled.body.coverAssignments).toHaveLength(0);
 
     const afterCancel = await request(app)

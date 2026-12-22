@@ -519,7 +519,10 @@ leaveRouter.post(
       });
 
       emitWorkspaceEvent('leave.updated', { leaveApplicationId: updated.id });
-      res.status(200).json(serializeLeaveApplication(updated));
+      res.status(200).json({
+        ...serializeLeaveApplication(updated),
+        status: updated.approvalStatus,
+      });
     } catch (err) {
       next(err);
     }
@@ -635,7 +638,11 @@ leaveRouter.post(
       });
 
       emitWorkspaceEvent('leave.updated', { leaveApplicationId: updated.id });
-      res.status(200).json(serializeLeaveApplication(updated));
+      res.status(200).json({
+        ...serializeLeaveApplication(updated),
+        status: updated.approvalStatus,
+        isHodSelfApplication: isIndependent,
+      });
     } catch (err) {
       next(err);
     }
