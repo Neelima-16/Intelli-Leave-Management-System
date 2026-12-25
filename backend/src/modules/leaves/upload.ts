@@ -3,9 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
+import { env } from '../../config/env.js';
 import { AppError } from '../../lib/errors.js';
 
-export const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
+export const UPLOADS_DIR = env.UPLOADS_DIR.trim()
+  ? path.resolve(env.UPLOADS_DIR.trim())
+  : path.resolve(process.cwd(), 'uploads');
 const ALLOWED_MIME = new Set([
   'application/pdf',
   'image/jpeg',
