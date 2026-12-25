@@ -42,6 +42,7 @@ Run `npm run dev` (`vite --host` on port `5173`): every `/api/...` request forwa
 - **React Hooks (`src/hooks/`):**
   - `useAuth()`, `useLeaveManagement()`, `useApiMutation()`, `useBackendStatus()`, `useRealtimeEvents()`, plus composable `useAuthActions()`, `useLeaveActions()`, `useCoverActions()`, `useApprovalActions()`, `useTimetableActions()`, `useDirectoryActions()`, `useNotificationActions()`, `useSupportActions()`.
 - **Full OpenAPI Schema:** [`docs/api/openapi.yaml`](./api/openapi.yaml)
+- **Database Provider Configuration (`backend/.env`):** Defaults to PostgreSQL + Prisma 7 (`DB_PROVIDER=postgres`, `DATABASE_URL`). Set `DB_PROVIDER=mongodb` with `MONGODB_URI` and `MONGODB_DB_NAME` to run all endpoints unchanged against MongoDB; `GET /api/v1/health` reports the active `provider`.
 
 ---
 

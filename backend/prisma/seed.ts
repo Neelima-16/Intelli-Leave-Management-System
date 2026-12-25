@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../src/lib/prisma.js';
 // @ts-expect-error -- reusing canonical ESM seed fixtures directly from frontend
@@ -16,8 +18,9 @@ import {
 
 const PROTECTED_IDS = new Set(['usr-pri-001', 'usr-hod-1382']);
 
-async function main() {
-  for (const u of MOCK_USERS) {
+export async function seedDatabase({ disconnect = true } = {}) {
+  try {
+    for (const u of MOCK_USERS) {
     const passwordHash = await bcrypt.hash(u.password, 10);
     await prisma.user.upsert({
       where: { id: u.id },
@@ -226,13 +229,18 @@ async function main() {
     notifications: await prisma.notification.count(),
   };
   console.log('Seed complete:', summary);
+    return summary;
+  } finally {
+    if (disconnect) {
+      await prisma.$disconnect();
+    }
+  }
 }
 
-main()
-  .catch((err) => {
+const entryPath = process.argv[1] ? path.resolve(process.argv[1]) : '';
+if (entryPath === fileURLToPath(import.meta.url)) {
+  seedDatabase({ disconnect: true }).catch((err) => {
     console.error(err);
     process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
   });
+}

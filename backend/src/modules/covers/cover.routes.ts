@@ -228,11 +228,6 @@ coverRouter.post(
       }
 
       const updated = await prisma.$transaction(async (tx) => {
-        const row = await tx.coverRequest.update({
-          where: { id: coverReq.id },
-          data: { status: decision, respondedAt: now },
-        });
-
         if (decision === 'Accepted') {
           const parentLeave = await tx.leaveApplication.findUnique({
             where: { id: coverReq.leaveApplicationId },
@@ -261,6 +256,14 @@ coverRouter.post(
               'This class slot already has an accepted substitute cover.'
             );
           }
+        }
+
+        const row = await tx.coverRequest.update({
+          where: { id: coverReq.id },
+          data: { status: decision, respondedAt: now },
+        });
+
+        if (decision === 'Accepted') {
           await tx.coverAssignment.create({
             data: {
               id: `CA-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,

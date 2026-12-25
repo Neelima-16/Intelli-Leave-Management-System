@@ -5,7 +5,14 @@ export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(8080),
-    DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+    DB_PROVIDER: z.enum(['postgres', 'mongodb']).default('postgres'),
+    DATABASE_URL: z.string().optional().default(''),
+    MONGODB_URI: z.string().optional().default(''),
+    MONGODB_DB_NAME: z
+      .string()
+      .optional()
+      .default('intelli_leave')
+      .transform((v) => v.trim() || 'intelli_leave'),
     CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
     JWT_ACCESS_SECRET: z.string().min(16).default('dev-access-secret-change-in-production'),
     JWT_REFRESH_SECRET: z.string().min(16).default('dev-refresh-secret-change-in-production'),
@@ -27,6 +34,20 @@ export const envSchema = z
     UPLOADS_DIR: z.string().optional().default(''),
   })
   .superRefine((data, ctx) => {
+    if (data.DB_PROVIDER === 'postgres' && !data.DATABASE_URL.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['DATABASE_URL'],
+        message: 'DATABASE_URL is required when DB_PROVIDER is postgres.',
+      });
+    }
+    if (data.DB_PROVIDER === 'mongodb' && !data.MONGODB_URI.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['MONGODB_URI'],
+        message: 'MONGODB_URI is required when DB_PROVIDER is mongodb.',
+      });
+    }
     if (data.NODE_ENV !== 'production') return;
     if (data.JWT_ACCESS_SECRET.length < 32 || data.JWT_ACCESS_SECRET.startsWith('dev-')) {
       ctx.addIssue({

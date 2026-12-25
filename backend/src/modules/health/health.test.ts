@@ -15,6 +15,7 @@ describe('GET /api/v1/health', () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
     expect(res.body.db).toBe('connected');
+    expect(res.body.provider).toBe(process.env.DB_PROVIDER === 'mongodb' ? 'mongodb' : 'postgres');
     expect(typeof res.body.timestamp).toBe('string');
   });
 
