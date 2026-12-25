@@ -3,6 +3,7 @@ import { MOCK_USERS, ROLE_DASHBOARD_PATHS, ROLES } from '../data/mockUsers';
 import {
   clearAuthTokens,
   getBackendConfig,
+  getStoredAccessToken,
   normalizeMutationFailure,
   subscribeUnauthorized,
 } from '../services/apiClient';
@@ -102,7 +103,10 @@ function readStoredSession() {
     const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || REMOVED_PLACEHOLDER_IDS.has(parsed.employeeId)) {
+    const cfg = getBackendConfig();
+    const missingTokenInApiMode =
+      cfg.isApiEnabled && cfg.authStrategy !== 'cookie' && !getStoredAccessToken();
+    if (!parsed || REMOVED_PLACEHOLDER_IDS.has(parsed.employeeId) || missingTokenInApiMode) {
       sessionStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(SESSION_KEY);
       return null;
