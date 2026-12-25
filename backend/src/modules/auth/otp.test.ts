@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
 import { sha256 } from './auth.utils.js';
-import { sendOtpEmail } from './mailer.js';
+import { buildCoverUpdateEmail, buildLeaveStatusEmail, sendOtpEmail } from './mailer.js';
 
 describe('OTP password reset flow', () => {
   const app = createApp();
@@ -210,9 +210,35 @@ describe('OTP password reset flow', () => {
           to: testEmail,
           subject: 'Intelli Leave — Password Reset OTP',
           text: expect.stringContaining('112233'),
-          html: expect.stringContaining('112233'),
+          html: expect.stringContaining('Password Reset Verification'),
         })
       );
+
+      const leaveMail = buildLeaveStatusEmail({
+        leaveId: 'LV-2026-999',
+        facultyName: 'Dr. <script>alert(1)</script>',
+        leaveType: 'Casual Leave',
+        leaveDate: '2026-12-28',
+        status: 'Approved by Principal',
+        actorName: 'Principal',
+        remarks: 'Approved & noted',
+      });
+      expect(leaveMail.subject).toContain('LV-2026-999');
+      expect(leaveMail.html).not.toContain('<script>');
+      expect(leaveMail.html).toContain('&lt;script&gt;');
+      expect(leaveMail.html).toContain('Approved &amp; noted');
+
+      const coverMail = buildCoverUpdateEmail({
+        requesterName: 'Ms. A',
+        substituteName: 'Mr. B',
+        subject: 'OS',
+        className: 'CSE III-A',
+        leaveDate: '2026-12-28',
+        timeRange: '09:00–10:00',
+        status: 'Accepted',
+      });
+      expect(coverMail.subject).toContain('Accepted');
+      expect(coverMail.html).toContain('09:00–10:00');
 
       const failingSend = vi.fn().mockRejectedValueOnce(new Error('SMTP down'));
       const skipped = await sendOtpEmail({
