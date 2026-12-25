@@ -6,12 +6,15 @@ import { prisma } from '../../lib/prisma.js';
 describe('Cover routes', () => {
   const app = createApp();
   let leaveId = '';
+  let secondLeaveId = '';
   let slotId = '';
   let substituteId = '';
   let substituteToken = '';
   let requesterToken = '';
   let hodToken = '';
   let injectedTimetableId = '';
+  const extraUserIds: string[] = [];
+  const testStart = new Date();
 
   beforeAll(async () => {
     const [reqLogin, hodLogin] = await Promise.all([
@@ -41,16 +44,29 @@ describe('Cover routes', () => {
     if (leaveId) {
       await prisma.leaveApplication.deleteMany({ where: { id: leaveId } });
     }
+    if (secondLeaveId) {
+      await prisma.leaveApplication.deleteMany({ where: { id: secondLeaveId } });
+    }
     await prisma.notification.deleteMany({
       where: {
-        message: { contains: '2026-12-21' },
-        recipientId: { in: [substituteId, '2159'].filter(Boolean) },
+        OR: [
+          {
+            message: { contains: '2026-12-21' },
+            recipientId: { in: [substituteId, '2159'].filter(Boolean) },
+          },
+          { timestamp: { gte: testStart } },
+        ],
       },
     });
     await prisma.refreshToken.deleteMany({
       where: {
         userId: {
-          in: ['usr-cse-2159', 'usr-hod-1382', ...(substituteId ? [`usr-cse-${substituteId}`] : [])],
+          in: [
+            'usr-cse-2159',
+            'usr-hod-1382',
+            ...(substituteId ? [`usr-cse-${substituteId}`] : []),
+            ...extraUserIds,
+          ],
         },
       },
     });
@@ -142,5 +158,111 @@ describe('Cover routes', () => {
     expect(clashVerify.status).toBe(200);
     expect(clashVerify.body.isValid).toBe(false);
     expect(clashVerify.body.issues[0]).toMatch(/Timetable clash/);
+  });
+
+  it('frees slot on Decline for re-request and auto-cancels competing Pending requests on Accept', async () => {
+    const draft = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${requesterToken}`)
+      .send({
+        leaveDate: '2027-05-03', // Monday
+        leaveType: 'Casual Leave',
+        reason: 'Competing cover test',
+        timetableSemester: '5th Semester',
+      });
+    expect(draft.status).toBe(201);
+    secondLeaveId = draft.body.id;
+    const slot = draft.body.affectedClasses[0];
+
+    const recs = await request(app)
+      .get('/api/v1/covers/recommendations')
+      .set('Authorization', `Bearer ${requesterToken}`)
+      .query({
+        leaveDate: slot.date,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        section: slot.className,
+        subject: slot.subject,
+        semester: slot.semester,
+      });
+    expect(recs.status).toBe(200);
+    const candidates = recs.body.filter((r: { employeeId: string }) => r.employeeId !== '1382');
+    expect(candidates.length).toBeGreaterThanOrEqual(2);
+
+    const subA = candidates[0];
+    const subB = candidates[1];
+    extraUserIds.push(`usr-cse-${subA.employeeId}`, `usr-cse-${subB.employeeId}`);
+
+    const [loginA, loginB] = await Promise.all([
+      request(app)
+        .post('/api/v1/auth/login')
+        .send({ identifier: subA.employeeId, password: `CSE@${subA.employeeId}` }),
+      request(app)
+        .post('/api/v1/auth/login')
+        .send({ identifier: subB.employeeId, password: `CSE@${subB.employeeId}` }),
+    ]);
+
+    // 1. Send request to subA -> subA Declines -> 0 assignments
+    const firstReq = await request(app)
+      .post('/api/v1/covers/requests')
+      .set('Authorization', `Bearer ${requesterToken}`)
+      .send({
+        leaveApplicationId: secondLeaveId,
+        classSlotId: slot.id,
+        substituteId: subA.employeeId,
+      });
+    expect(firstReq.status).toBe(201);
+
+    const declined = await request(app)
+      .post(`/api/v1/covers/requests/${firstReq.body.id}/respond`)
+      .set('Authorization', `Bearer ${loginA.body.accessToken}`)
+      .send({ decision: 'Declined' });
+    expect(declined.status).toBe(200);
+    expect(declined.body.status).toBe('Declined');
+    expect(
+      await prisma.coverAssignment.count({
+        where: { leaveApplicationId: secondLeaveId, classSlotId: slot.id },
+      })
+    ).toBe(0);
+
+    // 2. Re-request both subA and subB on the freed slot
+    const [reReqA, reqB] = await Promise.all([
+      request(app)
+        .post('/api/v1/covers/requests')
+        .set('Authorization', `Bearer ${requesterToken}`)
+        .send({
+          leaveApplicationId: secondLeaveId,
+          classSlotId: slot.id,
+          substituteId: subA.employeeId,
+        }),
+      request(app)
+        .post('/api/v1/covers/requests')
+        .set('Authorization', `Bearer ${requesterToken}`)
+        .send({
+          leaveApplicationId: secondLeaveId,
+          classSlotId: slot.id,
+          substituteId: subB.employeeId,
+        }),
+    ]);
+    expect(reReqA.status).toBe(201);
+    expect(reqB.status).toBe(201);
+
+    // 3. subB Accepts -> competing Pending request for subA is auto-Cancelled
+    const acceptedB = await request(app)
+      .post(`/api/v1/covers/requests/${reqB.body.id}/respond`)
+      .set('Authorization', `Bearer ${loginB.body.accessToken}`)
+      .send({ decision: 'Accepted' });
+    expect(acceptedB.status).toBe(200);
+    expect(acceptedB.body.status).toBe('Accepted');
+
+    const [checkA, assignments] = await Promise.all([
+      prisma.coverRequest.findUnique({ where: { id: reReqA.body.id } }),
+      prisma.coverAssignment.findMany({
+        where: { leaveApplicationId: secondLeaveId, classSlotId: slot.id },
+      }),
+    ]);
+    expect(checkA?.status).toBe('Cancelled');
+    expect(assignments).toHaveLength(1);
+    expect(assignments[0].substituteId).toBe(subB.employeeId);
   });
 });
