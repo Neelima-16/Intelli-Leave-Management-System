@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth, type AuthenticatedRequest } from '../../middleware/auth.js';
 import { supportRateLimiter } from '../../middleware/rateLimit.js';
+import { getSubstituteRecommendations } from '../covers/cover.service.js';
 import {
   calculateFacultyClSummary,
   calculateFacultySclSummary,
@@ -54,6 +55,7 @@ aiRouter.post('/assistant', requireAuth, async (req: AuthenticatedRequest, res, 
 
     const leaveApplications = await prisma.leaveApplication.findMany({
       where: { facultyId: caller.employeeId },
+      include: { affectedSlots: true, coverAssignments: true },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -66,9 +68,43 @@ aiRouter.post('/assistant', requireAuth, async (req: AuthenticatedRequest, res, 
       : 'You currently have no leave applications on record.';
 
     let fallbackReply: string;
-    if (promptKey.includes('sop') || promptKey.includes('pipeline') || promptKey.includes('workflow')) {
+    let extraContext = '';
+    if (promptKey.includes('sop') || promptKey.includes('pipeline') || promptKey.includes('workflow') || promptKey.includes('process')) {
       fallbackReply =
         'Approval SOP: (1) Create a leave draft (6d CL / 8d SCL per semester). (2) Arrange 100% same-department conflict-free class cover for all affected slots. (3) Submit to HOD (Teaching HOD self-leaves bypass directly to Principal as Awaiting Independent Review). (4) Principal issues final sanction.';
+    } else if (promptKey.includes('colleague')) {
+      const targetApp =
+        leaveApplications.find(
+          (a) => a.approvalStatus === 'Draft' || a.approvalStatus === 'Returned for Modification'
+        ) || leaveApplications[0];
+      const coveredSlotIds = new Set(targetApp?.coverAssignments.map((c) => c.classSlotId) || []);
+      const slot =
+        targetApp?.affectedSlots.find((s) => !coveredSlotIds.has(s.id)) ||
+        targetApp?.affectedSlots[0];
+
+      if (!targetApp || !slot) {
+        fallbackReply =
+          'No uncovered affected class slot found. Create a leave draft on a working day with scheduled classes to see colleague recommendations.';
+      } else {
+        const recs = await getSubstituteRecommendations({
+          requesterId: caller.employeeId,
+          department: targetApp.department,
+          leaveDate: slot.date,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          subject: slot.subject,
+          section: slot.className,
+          semester: slot.semester ?? undefined,
+        });
+        fallbackReply =
+          recs.length > 0
+            ? `Recommended colleagues for ${targetApp.id} (${slot.date}) — ${slot.className} ${slot.subject} (${slot.startTime}–${slot.endTime}):\n${recs
+                .slice(0, 6)
+                .map((r) => `• [${r.priorityLabel}] ${r.name} (${r.employeeId})`)
+                .join('\n')}`
+            : `No conflict-free same-department colleagues available for ${slot.className} (${slot.startTime}–${slot.endTime}) on ${slot.date}.`;
+        extraContext = fallbackReply;
+      }
     } else if (promptKey.includes('draft') || promptKey.includes('letter')) {
       fallbackReply = `Subject: Leave Application — ${caller.name} (${caller.employeeId})\n\nRespected Sir/Madam,\nI kindly request leave for the specified dates. Class cover arrangements are coordinated with same-department colleagues. Kindly grant approval.\n\nRegards,\n${caller.name}\n${caller.department || 'MIC College of Technology'}`;
     } else if (promptKey.includes('balance') || promptKey.includes('cl') || promptKey.includes('scl')) {
@@ -82,8 +118,9 @@ aiRouter.post('/assistant', requireAuth, async (req: AuthenticatedRequest, res, 
       `Caller: ${caller.name} (${caller.employeeId}), Role: ${caller.role}, Dept: ${caller.department || 'Institution'}.`,
       `Balances (${cl.semesterId}): CL ${cl.usedDays}/${cl.entitlementDays} used (${cl.remainingDays} remaining, ${cl.pendingDays} pending); SCL ${scl.usedDays}/${scl.entitlementDays} used (${scl.remainingDays} remaining, ${scl.pendingDays} pending).`,
       latestText,
+      extraContext,
       'Be concise, factual, and grounded strictly in the provided institutional data.',
-    ].join('\n');
+    ].filter(Boolean).join('\n');
 
     const userPrompt = body.promptText?.trim() || body.promptId?.trim() || 'Summarize my leave status.';
     const result = await generateAssistantReply({ systemPrompt, userPrompt, fallbackReply });

@@ -577,6 +577,20 @@ leaveRouter.post(
         leaveApplicationId: updated.id,
         department: updated.department,
       });
+      void notifyUsersByEmail(
+        [existing.facultyId, ...existing.coverAssignments.map((c) => c.substituteId)],
+        buildLeaveStatusEmail({
+          leaveId: updated.id,
+          facultyName: updated.facultyName,
+          leaveType: updated.leaveType,
+          leaveDate: updated.leaveDate,
+          status: updated.approvalStatus,
+          actorName: caller.name,
+          remarks: wasApproved
+            ? 'Approved leave cancelled; balances restored and covers released.'
+            : 'Leave application withdrawn by applicant.',
+        })
+      );
       res.status(200).json({
         ...serializeLeaveApplication(updated),
         status: updated.approvalStatus,
