@@ -6,6 +6,7 @@ import { prisma } from '../../lib/prisma.js';
 describe('Two-tier approval pipeline', () => {
   const app = createApp();
   const tempLeaveIds: string[] = [];
+  const tempTimetableIds: string[] = [];
   const testStart = new Date();
   let facultyToken = '';
   let hodToken = '';
@@ -27,6 +28,9 @@ describe('Two-tier approval pipeline', () => {
   });
 
   afterAll(async () => {
+    if (tempTimetableIds.length > 0) {
+      await prisma.timetableEntry.deleteMany({ where: { id: { in: tempTimetableIds } } });
+    }
     await prisma.notification.deleteMany({
       where: { timestamp: { gte: testStart } },
     });
@@ -183,5 +187,191 @@ describe('Two-tier approval pipeline', () => {
       .send({ decision: 'Approved by Principal', remarks: 'Independent approval' });
     expect(priApprove.status).toBe(200);
     expect(priApprove.body.approvalStatus).toBe('Approved by Principal');
+  });
+
+  it('supports Returned for Modification and Rejected decisions for HOD and Principal', async () => {
+    // 1. HOD Return -> Faculty revise & resubmit -> HOD Reject
+    const d1 = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-05-09', // Sunday (0 slots)
+        leaveType: 'Casual Leave',
+        reason: 'HOD return/reject test',
+      });
+    expect(d1.status).toBe(201);
+    tempLeaveIds.push(d1.body.id);
+
+    await request(app)
+      .post(`/api/v1/leaves/${d1.body.id}/submit`)
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .expect(200);
+
+    const hodReturn = await request(app)
+      .post(`/api/v1/leaves/${d1.body.id}/hod-review`)
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({ decision: 'Returned for Modification', remarks: 'Add details' });
+    expect(hodReturn.status).toBe(200);
+    expect(hodReturn.body.approvalStatus).toBe('Returned for Modification');
+
+    await request(app)
+      .patch(`/api/v1/leaves/${d1.body.id}`)
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({ reason: 'HOD return/reject test revised' })
+      .expect(200);
+
+    await request(app)
+      .post(`/api/v1/leaves/${d1.body.id}/submit`)
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .expect(200);
+
+    const hodReject = await request(app)
+      .post(`/api/v1/leaves/${d1.body.id}/hod-review`)
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({ decision: 'Rejected', remarks: 'Cannot approve' });
+    expect(hodReject.status).toBe(200);
+    expect(hodReject.body.approvalStatus).toBe('Rejected');
+
+    // 2. Principal Return -> Faculty resubmit -> HOD forward -> Principal Reject
+    const d2 = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-05-16', // Sunday (0 slots)
+        leaveType: 'Casual Leave',
+        reason: 'Principal return/reject test',
+      });
+    expect(d2.status).toBe(201);
+    tempLeaveIds.push(d2.body.id);
+
+    await request(app)
+      .post(`/api/v1/leaves/${d2.body.id}/submit`)
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .expect(200);
+    await request(app)
+      .post(`/api/v1/leaves/${d2.body.id}/hod-review`)
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({ decision: 'Forwarded to Principal' })
+      .expect(200);
+
+    const priReturn = await request(app)
+      .post(`/api/v1/leaves/${d2.body.id}/principal-review`)
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({ decision: 'Returned for Modification', remarks: 'Clarify purpose' });
+    expect(priReturn.status).toBe(200);
+    expect(priReturn.body.approvalStatus).toBe('Returned for Modification');
+
+    await request(app)
+      .post(`/api/v1/leaves/${d2.body.id}/submit`)
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .expect(200);
+    await request(app)
+      .post(`/api/v1/leaves/${d2.body.id}/hod-review`)
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({ decision: 'Forwarded to Principal' })
+      .expect(200);
+
+    const priReject = await request(app)
+      .post(`/api/v1/leaves/${d2.body.id}/principal-review`)
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({ decision: 'Rejected by Principal', remarks: 'Denied' });
+    expect(priReject.status).toBe(200);
+    expect(priReject.body.approvalStatus).toBe('Rejected by Principal');
+  });
+
+  it('blocks HOD forward with 422 COVER_CONFLICT when timetable clash is injected after accept', async () => {
+    const draft = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-05-10', // Monday
+        leaveType: 'Casual Leave',
+        reason: 'Post-accept clash test',
+        timetableSemester: '5th Semester',
+      });
+    expect(draft.status).toBe(201);
+    tempLeaveIds.push(draft.body.id);
+
+    let firstSubId = '';
+    let firstSubName = '';
+    const firstSlot = draft.body.affectedClasses[0];
+
+    for (const slot of draft.body.affectedClasses) {
+      const recs = await request(app)
+        .get('/api/v1/covers/recommendations')
+        .set('Authorization', `Bearer ${facultyToken}`)
+        .query({
+          leaveDate: slot.date,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          section: slot.className,
+          subject: slot.subject,
+          semester: slot.semester,
+        });
+      const candidate = recs.body.find((r: { employeeId: string }) => r.employeeId !== '1382');
+      if (!firstSubId) {
+        firstSubId = candidate.employeeId;
+        firstSubName = candidate.name;
+      }
+      const chosenToken =
+        candidate.employeeId === subId
+          ? subToken
+          : (
+              await request(app)
+                .post('/api/v1/auth/login')
+                .send({
+                  identifier: candidate.employeeId,
+                  password: `CSE@${candidate.employeeId}`,
+                })
+            ).body.accessToken;
+
+      const cr = await request(app)
+        .post('/api/v1/covers/requests')
+        .set('Authorization', `Bearer ${facultyToken}`)
+        .send({
+          leaveApplicationId: draft.body.id,
+          classSlotId: slot.id,
+          substituteId: candidate.employeeId,
+        });
+      expect(cr.status).toBe(201);
+
+      await request(app)
+        .post(`/api/v1/covers/requests/${cr.body.id}/respond`)
+        .set('Authorization', `Bearer ${chosenToken}`)
+        .send({ decision: 'Accepted' })
+        .expect(200);
+    }
+
+    await request(app)
+      .post(`/api/v1/leaves/${draft.body.id}/submit`)
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .expect(200);
+
+    const clashId = 'TEST-CLASH-HOD-1';
+    tempTimetableIds.push(clashId);
+    await prisma.timetableEntry.create({
+      data: {
+        id: clashId,
+        employeeId: firstSubId,
+        facultyName: firstSubName,
+        department: 'Computer Science and Engineering',
+        day: 'Monday',
+        period: firstSlot.period,
+        startTime: firstSlot.startTime,
+        endTime: firstSlot.endTime,
+        subject: 'Injected HOD Clash',
+        className: 'CSE III-F',
+        room: 'LH-998',
+        yearOfStudy: '3rd Year',
+        semester: firstSlot.semester,
+      },
+    });
+
+    const blockedForward = await request(app)
+      .post(`/api/v1/leaves/${draft.body.id}/hod-review`)
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({ decision: 'Forwarded to Principal', remarks: 'Should fail' });
+    expect(blockedForward.status).toBe(422);
+    expect(blockedForward.body.code).toBe('COVER_CONFLICT');
   });
 });
