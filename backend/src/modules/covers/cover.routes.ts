@@ -164,7 +164,11 @@ coverRouter.post('/requests', requireAuth, async (req: AuthenticatedRequest, res
       return reqRow;
     });
 
-    emitWorkspaceEvent('cover.updated', { leaveApplicationId: app.id, requestId: created.id });
+    emitWorkspaceEvent('cover.updated', {
+      leaveApplicationId: app.id,
+      requestId: created.id,
+      department: app.department,
+    });
     emitWorkspaceEvent('notification.created', { recipientId: body.substituteId, leaveApplicationId: app.id });
     res.status(201).json(created);
   } catch (err) {
@@ -283,7 +287,11 @@ coverRouter.post(
         return row;
       });
 
-      emitWorkspaceEvent('cover.updated', { leaveApplicationId: coverReq.leaveApplicationId, requestId: updated.id });
+      emitWorkspaceEvent('cover.updated', {
+        leaveApplicationId: coverReq.leaveApplicationId,
+        requestId: updated.id,
+        department: coverReq.department,
+      });
       emitWorkspaceEvent('notification.created', { recipientId: coverReq.requesterId, leaveApplicationId: coverReq.leaveApplicationId });
       res.status(200).json(updated);
     } catch (err) {
