@@ -1,9 +1,10 @@
 import bcrypt from 'bcryptjs';
 import request from 'supertest';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
 import { sha256 } from './auth.utils.js';
+import { sendOtpEmail } from './mailer.js';
 
 describe('OTP password reset flow', () => {
   const app = createApp();
@@ -171,5 +172,68 @@ describe('OTP password reset flow', () => {
     });
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('OTP_EXPIRED');
+  });
+
+  it('delivers OTP via SMTP when configured, falls back to console, and swallows errors', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      const dev = await sendOtpEmail({
+        to: testEmail,
+        otp: '654321',
+        expiresInMinutes: 5,
+        config: { host: '', port: 587, secure: false, user: '', pass: '', from: 'test@mictech.edu.in' },
+      });
+      expect(dev).toEqual({ delivered: 'console' });
+      expect(logSpy).toHaveBeenCalledWith(`[DEV OTP] ${testEmail}: 654321`);
+
+      const sendMail = vi.fn().mockResolvedValueOnce({ messageId: 'msg-1' });
+      const smtp = await sendOtpEmail({
+        to: testEmail,
+        otp: '112233',
+        expiresInMinutes: 5,
+        config: {
+          host: 'smtp.example.com',
+          port: 587,
+          secure: false,
+          user: 'u',
+          pass: 'p',
+          from: 'Intelli Leave <noreply@mictech.edu.in>',
+        },
+        transport: { sendMail },
+      });
+      expect(smtp).toEqual({ delivered: 'smtp' });
+      expect(sendMail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from: 'Intelli Leave <noreply@mictech.edu.in>',
+          to: testEmail,
+          subject: 'Intelli Leave — Password Reset OTP',
+          text: expect.stringContaining('112233'),
+          html: expect.stringContaining('112233'),
+        })
+      );
+
+      const failingSend = vi.fn().mockRejectedValueOnce(new Error('SMTP down'));
+      const skipped = await sendOtpEmail({
+        to: testEmail,
+        otp: '445566',
+        expiresInMinutes: 5,
+        config: {
+          host: 'smtp.example.com',
+          port: 587,
+          secure: false,
+          user: 'u',
+          pass: 'p',
+          from: 'noreply@mictech.edu.in',
+        },
+        transport: { sendMail: failingSend },
+      });
+      expect(skipped).toEqual({ delivered: 'skipped' });
+      expect(warnSpy).toHaveBeenCalled();
+    } finally {
+      logSpy.mockRestore();
+      warnSpy.mockRestore();
+    }
   });
 });
