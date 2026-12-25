@@ -1,8 +1,8 @@
 .hero {
   position: relative;
   min-height: 100dvh;
-  padding-top: calc(var(--header-height) + 42px);
-  padding-bottom: 36px;
+  padding-top: calc(var(--header-height) + var(--space-5));
+  padding-bottom: var(--space-4);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -68,7 +68,7 @@ html.light .hero__overlay {
   position: relative;
   z-index: 2;
   margin-block: auto;
-  padding-block: 36px 24px;
+  padding-block: var(--space-4) var(--space-3);
 }
 
 .hero__center {
@@ -86,7 +86,7 @@ html.light .hero__overlay {
   line-height: 1.1;
   letter-spacing: -0.025em;
   color: #F8FAFC;
-  margin-bottom: 18px;
+  margin-bottom: var(--space-2);
   text-shadow: 0 2px 18px rgba(15, 23, 42, 0.68);
 }
 
@@ -103,7 +103,7 @@ html.light .hero__title {
   color: #E2E8F0;
   max-width: 580px;
   margin-inline: auto;
-  margin-bottom: 30px;
+  margin-bottom: var(--space-4);
   text-shadow: 0 1px 12px rgba(15, 23, 42, 0.72);
 }
 
@@ -120,7 +120,7 @@ html.light .hero__description {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: var(--space-2);
 }
 
 .hero__cta-primary {
@@ -129,12 +129,12 @@ html.light .hero__description {
   border: 1px solid #7DD3FC;
   border-radius: var(--radius-md);
   corner-shape: var(--corner-curve);
-  padding: 15px 30px;
+  padding: var(--space-2) var(--space-4);
   font-weight: 700;
   font-size: 1rem;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--space-1);
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.34);
   transition: background-color 150ms ease, transform 140ms var(--ease-out);
 }
@@ -164,12 +164,12 @@ html.light .hero__cta-primary {
   border: 1px solid rgba(148, 163, 184, 0.32);
   border-radius: var(--radius-md);
   corner-shape: var(--corner-curve);
-  padding: 10px 18px;
+  padding: var(--space-1) var(--space-2);
   font-weight: 500;
   font-size: 0.875rem;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-1);
   transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 }
 
@@ -198,8 +198,8 @@ html.light .hero__cta-secondary {
 .hero__strip {
   position: relative;
   z-index: 2;
-  margin-top: 28px;
-  padding-top: 22px;
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
   border-top: 1px solid rgba(148, 163, 184, 0.22);
 }
 
@@ -213,7 +213,7 @@ html.light .hero__strip {
   font-weight: 600;
   letter-spacing: 0.03em;
   color: #CBD5E1;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-2);
 }
 
 html.light .hero__strip-label {
@@ -229,7 +229,7 @@ html.light .hero__strip-label {
 .hero__marquee {
   display: flex;
   width: max-content;
-  gap: 36px;
+  gap: var(--space-5);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -264,13 +264,13 @@ html.light .hero__marquee-item {
   background-color: var(--bg-secondary);
   border-top: 1px solid var(--border-color);
   border-bottom: 1px solid var(--border-subtle);
-  padding-block: 52px;
+  padding-block: var(--space-5);
 }
 
 .stats-strip__grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
+  gap: var(--space-3);
 }
 
 .stat-tile {
@@ -278,12 +278,12 @@ html.light .hero__marquee-item {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   corner-shape: var(--corner-curve);
-  padding: 24px 22px;
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 8px;
+  gap: var(--space-1);
   box-shadow: var(--shadow-sm);
   transition: border-color 150ms ease;
 }
@@ -311,7 +311,7 @@ html.dark .stat-tile {
 
   .hero__badge {
     font-size: 0.72rem;
-    padding: 6px 12px;
+    padding: 0 var(--space-2);
   }
 }
 

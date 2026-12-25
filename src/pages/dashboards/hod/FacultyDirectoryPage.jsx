@@ -137,7 +137,7 @@ export function FacultyDirectoryPage() {
             <Search size={16} aria-hidden="true" />
             Search &amp; Filter CSE Faculty
           </h2>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
             <span
               key={filteredMembers.length}
               className={`ui-search-bud ${query || sectionFilter !== 'ALL' || statusFilter !== 'ALL' ? 'ui-search-bud--active' : ''}`}
@@ -220,7 +220,7 @@ export function FacultyDirectoryPage() {
             <Users size={16} aria-hidden="true" />
             {user?.department} Faculty Roster
           </h2>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
             <AvatarFanOut
               people={filteredMembers.map((m) => ({
                 id: m.id || m.employeeId,
@@ -273,7 +273,7 @@ export function FacultyDirectoryPage() {
             <tbody>
               {filteredMembers.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', color: 'var(--dash-muted)', padding: '18px' }}>
+                  <td colSpan={8} style={{ textAlign: 'center', color: 'var(--dash-muted)', padding: 'var(--space-3)' }}>
                     No CSE faculty members match the current search or filter selection.
                   </td>
                 </tr>
@@ -295,7 +295,7 @@ export function FacultyDirectoryPage() {
                   >
                     <CollapseTd className="dash-table__strong">
                       <div>{member.name}</div>
-                      <div style={{ marginTop: '4px' }}>
+                      <div style={{ marginTop: 0 }}>
                         <span className={`dash-role-pill ${roleMeta.className}`}>
                           {roleMeta.label}
                         </span>
@@ -324,7 +324,7 @@ export function FacultyDirectoryPage() {
                       </span>
                     </CollapseTd>
                     <CollapseTd>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)', alignItems: 'center' }}>
                         <button
                           type="button"
                           className="dash-action-btn dash-action-btn--amber dash-action-btn--sm"

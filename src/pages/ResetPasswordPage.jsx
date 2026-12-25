@@ -96,7 +96,7 @@ export function ResetPasswordPage() {
           <ArrowLeft size={15} aria-hidden="true" />
           Back to Login
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
           <span className="forgot-page__env-tag">MIC College Password Reset</span>
           <ThemeToggleButton className="forgot-theme-toggle" />
         </div>
@@ -181,7 +181,7 @@ export function ResetPasswordPage() {
 
               <form className="login-form" onSubmit={handleResetSubmit} noValidate>
                 <div className="login-form__alert login-form__alert--info" role="status">
-                  <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
+                  <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 0 }} aria-hidden="true" />
                   <span>
                     OTP verified for <strong>{passwordResetGrant.maskedEmail}</strong>. This reset
                     authorization is single-use.
@@ -196,7 +196,7 @@ export function ResetPasswordPage() {
                   >
                     <AlertCircle
                       size={18}
-                      style={{ flexShrink: 0, marginTop: 1 }}
+                      style={{ flexShrink: 0, marginTop: 0 }}
                       aria-hidden="true"
                     />
                     <span>{formError}</span>

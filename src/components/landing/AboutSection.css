@@ -1,15 +1,15 @@
 .about__split {
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
-  gap: 48px;
+  gap: var(--space-5);
   align-items: center;
-  margin-bottom: 56px;
+  margin-bottom: var(--space-5);
 }
 
 .about__narrative {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-2);
   font-size: 1rem;
   color: var(--text-muted);
   line-height: 1.75;
@@ -31,7 +31,7 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   corner-shape: var(--corner-curve);
-  padding: 24px 20px;
+  padding: var(--space-3);
   box-shadow: var(--shadow-sm);
   transition: border-color 150ms ease;
 }
@@ -51,14 +51,14 @@ html.dark .about__pillar-box {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-2);
 }
 
 .about__pillar-title {
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--text-primary);
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1);
 }
 
 .about__pillar-detail {
@@ -77,14 +77,14 @@ html.dark .about__pillar-box {
 }
 
 .role-directory__head {
-  padding: 18px 28px;
+  padding: var(--space-2) var(--space-3);
   background-color: var(--card-bg);
   border-bottom: 1px solid var(--border-color);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-2);
 }
 
 .role-directory__heading {
@@ -105,7 +105,7 @@ html.dark .about__pillar-box {
 }
 
 .role-directory__cell {
-  padding: 26px 28px;
+  padding: var(--space-3);
 }
 
 .role-directory__cell + .role-directory__cell {
@@ -117,14 +117,14 @@ html.dark .about__pillar-box {
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--accent);
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1);
 }
 
 .role-directory__name {
   font-size: 1.125rem;
   font-weight: 700;
   color: var(--text-primary);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-1);
 }
 
 .role-directory__desc {
@@ -136,7 +136,8 @@ html.dark .about__pillar-box {
 @media (max-width: 960px) {
   .about__split {
     grid-template-columns: 1fr;
-    gap: 32px;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
   }
 
   .role-directory__rows {

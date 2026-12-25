@@ -140,9 +140,9 @@ export function PrincipalDepartmentOverviewPage() {
               Department Leave Distribution
             </h2>
           </div>
-          <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {deptAnalytics.map((d) => (
-              <div key={d.id} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div key={d.id} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
                 <div
                   style={{
                     display: 'flex',
@@ -181,7 +181,7 @@ export function PrincipalDepartmentOverviewPage() {
                 <div>
                   <div className="dash-list__title">{d.name}</div>
                   <div className="dash-list__meta">
-                    <Users size={12} style={{ display: 'inline', marginRight: 4 }} aria-hidden="true" />
+                    <Users size={12} style={{ display: 'inline', marginRight: 'var(--space-1)' }} aria-hidden="true" />
                     {d.facultyCount} faculty · {d.verifiedCount} cover-verified applications
                   </div>
                 </div>

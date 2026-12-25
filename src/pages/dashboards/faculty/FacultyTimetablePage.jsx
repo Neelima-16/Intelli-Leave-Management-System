@@ -84,7 +84,7 @@ export function FacultyTimetablePage() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   flexWrap: 'wrap',
-                  gap: '12px',
+                  gap: 'var(--space-2)',
                 }}
               >
                 <div className="faculty-field" style={{ minWidth: '240px', maxWidth: '320px' }}>

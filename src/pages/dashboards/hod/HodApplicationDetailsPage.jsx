@@ -82,7 +82,7 @@ export function HodApplicationDetailsPage() {
       >
         <section className="dash-panel">
           <div className="faculty-empty">
-            <p style={{ marginBottom: '14px' }}>
+            <p style={{ marginBottom: 'var(--space-2)' }}>
               You can only inspect leave applications belonging to{' '}
               <strong>{user?.department}</strong>.
             </p>
@@ -281,13 +281,13 @@ export function HodApplicationDetailsPage() {
           </span>
         </div>
 
-        <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           <div
             className={`dash-action-notice ${
               integrity?.isValid ? 'dash-action-notice--success' : 'dash-action-notice--error'
             }`}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
               {integrity?.isValid ? (
                 <>
                   <CheckCircle2 size={17} aria-hidden="true" />
@@ -367,12 +367,12 @@ export function HodApplicationDetailsPage() {
           </span>
         </div>
 
-        <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           <div
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '8px',
+              gap: 'var(--space-1)',
               fontSize: '0.82rem',
               color: 'var(--dash-link)',
               fontWeight: 600,
@@ -386,7 +386,7 @@ export function HodApplicationDetailsPage() {
 
           {isSelfApplication && (
             <div className="dash-action-notice dash-action-notice--error" role="alert">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                 <AlertTriangle size={16} aria-hidden="true" />
                 <strong>Self-Approval Restriction:</strong> You ({user?.name}, ID: {user?.employeeId})
                 are the applicant for this leave request. Your HOD account cannot approve, return,
@@ -417,7 +417,7 @@ export function HodApplicationDetailsPage() {
                 />
               </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
                 <button
                   type="button"
                   className="dash-action-btn dash-action-btn--emerald"

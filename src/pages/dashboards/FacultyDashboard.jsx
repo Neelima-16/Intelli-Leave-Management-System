@@ -296,7 +296,7 @@ export function FacultyDashboard() {
                       >
                         {app.approvalStatus}
                       </span>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--dash-muted)', marginTop: '3px' }}>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--dash-muted)', marginTop: 0 }}>
                         {getApprovalStageLabel(app)}
                       </div>
                     </td>

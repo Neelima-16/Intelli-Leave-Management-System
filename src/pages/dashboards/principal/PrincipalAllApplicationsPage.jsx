@@ -99,7 +99,7 @@ export function PrincipalAllApplicationsPage() {
           </button>
         </div>
 
-        <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           <div className="faculty-form-grid faculty-form-grid--2">
             <div className="faculty-field">
               <label htmlFor="pri-all-search" className="faculty-field__label">

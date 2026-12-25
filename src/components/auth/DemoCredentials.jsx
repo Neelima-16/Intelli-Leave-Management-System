@@ -97,7 +97,7 @@ export function DemoCredentials({ onSelectCredential }) {
           return (
             <div key={account.id} className="demo-cred-card">
               <div>
-                <div style={{ marginBottom: '6px' }}>
+                <div style={{ marginBottom: 'var(--space-1)' }}>
                   <span className={`dash-role-pill ${roleClass}`}>{roleLabel}</span>
                 </div>
                 <div className="demo-cred-card__line">
@@ -108,7 +108,7 @@ export function DemoCredentials({ onSelectCredential }) {
                 </div>
                 <div
                   className="demo-cred-card__line"
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', flexWrap: 'wrap' }}
                 >
                   <strong>ID:</strong>
                   <LiquidCopyPill value={account.employeeId} compact />

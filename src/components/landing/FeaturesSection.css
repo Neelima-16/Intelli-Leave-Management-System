@@ -73,11 +73,11 @@ html.dark .features-tabs__glider {
   background: transparent;
   border: none;
   border-left: 3px solid transparent;
-  padding: 18px 22px;
+  padding: var(--space-2) var(--space-3);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--space-2);
   cursor: pointer;
   color: var(--text-secondary);
   transition: background-color var(--transition-base), border-color var(--transition-base),
@@ -121,7 +121,7 @@ html.dark .feature-tab--tone-5 .feature-tab__code { color: #c4b5fd; }
 .feature-tab__left {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -141,7 +141,7 @@ html.dark .feature-tab--tone-5 .feature-tab__code { color: #c4b5fd; }
 .feature-tab__tag {
   font-size: 0.72rem;
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-top: 0;
 }
 
 .feature-tab__chevron {
@@ -156,11 +156,11 @@ html.dark .feature-tab--tone-5 .feature-tab__code { color: #c4b5fd; }
 
 /* Right Live Specification Panel */
 .features-explorer__detail {
-  padding: 36px 38px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 24px;
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -174,8 +174,8 @@ html.dark .feature-tab--tone-5 .feature-tab__code { color: #c4b5fd; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
 .feature-detail__icon {
@@ -202,34 +202,34 @@ html.dark .feature-tab--tone-5 .feature-tab__code { color: #c4b5fd; }
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-primary);
-  margin-bottom: 12px;
+  margin-bottom: var(--space-1);
 }
 
 .feature-detail__summary {
   font-size: 1rem;
   color: var(--text-muted);
   line-height: 1.7;
-  margin-bottom: 24px;
+  margin-bottom: var(--space-3);
 }
 
 .feature-detail__checkpoints-label {
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-primary);
-  margin-bottom: 12px;
+  margin-bottom: var(--space-2);
 }
 
 .feature-detail__checkpoints {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-1);
 }
 
 .feature-detail__checkpoint {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-1);
   font-size: 0.93rem;
   color: var(--text-secondary);
 }
@@ -239,12 +239,12 @@ html.dark .feature-tab--tone-5 .feature-tab__code { color: #c4b5fd; }
   height: 7px;
   border-radius: 50%;
   background-color: var(--accent);
-  margin-top: 8px;
+  margin-top: var(--space-1);
   flex-shrink: 0;
 }
 
 .feature-detail__foot {
-  padding-top: 18px;
+  padding-top: var(--space-2);
   border-top: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
@@ -264,6 +264,6 @@ html.dark .feature-tab--tone-5 .feature-tab__code { color: #c4b5fd; }
   }
 
   .features-explorer__detail {
-    padding: 26px 22px;
+    padding: var(--space-3);
   }
 }
