@@ -28,3 +28,30 @@ describe('envSchema production JWT guards', () => {
     expect(valid.success).toBe(true);
   });
 });
+
+describe('envSchema dual-database provider guards', () => {
+  it('requires DATABASE_URL when DB_PROVIDER defaults to or is postgres', () => {
+    const missing = envSchema.safeParse({});
+    expect(missing.success).toBe(false);
+
+    const valid = envSchema.safeParse({
+      DB_PROVIDER: 'postgres',
+      DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/intelli_leave',
+    });
+    expect(valid.success).toBe(true);
+  });
+
+  it('requires MONGODB_URI and not DATABASE_URL when DB_PROVIDER is mongodb', () => {
+    const missingUri = envSchema.safeParse({ DB_PROVIDER: 'mongodb' });
+    expect(missingUri.success).toBe(false);
+
+    const validMongo = envSchema.safeParse({
+      DB_PROVIDER: 'mongodb',
+      MONGODB_URI: 'mongodb://127.0.0.1:27017',
+    });
+    expect(validMongo.success).toBe(true);
+    if (validMongo.success) {
+      expect(validMongo.data.MONGODB_DB_NAME).toBe('intelli_leave');
+    }
+  });
+});

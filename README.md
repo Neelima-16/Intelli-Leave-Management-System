@@ -351,17 +351,21 @@ The frontend ships with a complete REST client, typed domain services, React hoo
 
 ### Backend Quick Start (`backend/`)
 
-The repository includes an Express 5 + Prisma 7 + PostgreSQL backend implementing all **39/39 OpenAPI routes** (`backend/`).
+The repository includes an Express 5 backend implementing all **39/39 OpenAPI routes** (`backend/`) with configurable dual database support (**PostgreSQL + Prisma 7** by default via `DB_PROVIDER=postgres`, or **MongoDB** via `DB_PROVIDER=mongodb`).
 
 ```bash
 # 1. Configure environment templates
-cp backend/.env.example backend/.env   # set DATABASE_URL and openssl rand -hex 32 JWT secrets
+cp backend/.env.example backend/.env   # set DB_PROVIDER (postgres | mongodb), DATABASE_URL / MONGODB_URI, and openssl rand -hex 32 JWT secrets
 cp .env.example .env.local             # set VITE_DATA_SOURCE=api, VITE_API_BASE_URL=/api/v1
 
-# 2. Install, migrate, and seed PostgreSQL
+# 2a. Install, migrate, and seed PostgreSQL (default DB_PROVIDER=postgres)
 npm --prefix backend install
 npm --prefix backend run prisma:migrate
-npm --prefix backend run prisma:seed
+npm --prefix backend run db:seed
+
+# 2b. Or configure MongoDB (set DB_PROVIDER=mongodb and MONGODB_URI in backend/.env) and seed:
+npm --prefix backend run db:seed
+# Optional Docker Compose MongoDB profile: docker compose --profile mongo up -d mongo
 
 # 3. Start both frontend (:5173) and backend (:8080) from repo root
 npm run dev:all                        # or `npm run dev:api` for backend only
@@ -371,10 +375,14 @@ npm run dev:all                        # or `npm run dev:api` for backend only
 
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
+| `DB_PROVIDER` | `postgres` | Database backend selector: `postgres` (Prisma 7 + PostgreSQL) or `mongodb` (native MongoDB driver) |
+| `MONGODB_URI`, `MONGODB_DB_NAME` | *(empty)* / `intelli_leave` | Connection string and database name used when `DB_PROVIDER=mongodb` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | *(empty — dev console OTP)* | Nodemailer SMTP delivery for password-reset OTPs (compatible with Gmail App Passwords) |
 | `LLM_PROVIDER` | `none` | `none` (local DB-grounded replies), `openai` (any OpenAI-compatible endpoint), `nim`, or `gemini` |
 | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_TIMEOUT_MS` | *(empty / `8000`)* | External LLM credentials & overrides (falls back cleanly to local replies on error/timeout) |
 | `UPLOADS_DIR` | `backend/uploads` | Custom filesystem path for uploaded leave supporting documents (`.pdf`, `.jpg`, `.png`, max 5 MB) |
+
+- **Tests:** `npm --prefix backend test` runs all Vitest suites against PostgreSQL; `npm --prefix backend run test:mongo` runs all suites against an ephemeral `mongodb-memory-server`.
 
 - **Real-Time Transports:** SSE (`GET /api/v1/events`, default) and optional WebSocket (`ws://localhost:8080/api/v1/events/ws` when `VITE_REALTIME_TRANSPORT=ws` and `VITE_WS_URL` are set). Both scope delivery by `recipientId` and `department` (`Principal` receives all).
 

@@ -1,6 +1,8 @@
 # Database Schema
 
-Source: [schema.prisma](../backend/prisma/schema.prisma) — PostgreSQL, 13 tables.
+Source: [schema.prisma](../backend/prisma/schema.prisma) — PostgreSQL (default, `DB_PROVIDER=postgres`), 13 tables.
+
+When `DB_PROVIDER=mongodb` is configured in `backend/.env`, [mongoPrisma.ts](../backend/src/lib/mongoPrisma.ts) maps the same 13 logical collections (`users`, `refresh_tokens`, `otp_sessions`, `reset_tokens`, `faculty_directory`, `timetables`, `leave_applications`, `affected_slots`, `cover_requests`, `cover_assignments`, `approval_history`, `notifications`, `support_inquiries`), unique/query indexes, and cascade delete rules onto MongoDB (`MONGODB_URI`, `MONGODB_DB_NAME`).
 
 ## Entity-Relationship Diagram
 
