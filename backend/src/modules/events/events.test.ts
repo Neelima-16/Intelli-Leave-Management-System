@@ -1,13 +1,16 @@
 import http from 'node:http';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { WebSocket, type WebSocketServer } from 'ws';
 import { createApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
 import { emitWorkspaceEvent, shouldDeliverEvent } from './events.hub.js';
+import { attachWebSocketServer, WS_PATH } from './events.ws.js';
 
-describe('GET /api/v1/events (SSE)', () => {
+describe('GET /api/v1/events (SSE & WebSocket)', () => {
   const app = createApp();
   let server: http.Server;
+  let wss: WebSocketServer;
   let port = 0;
   let facultyToken = '';
 
@@ -19,6 +22,7 @@ describe('GET /api/v1/events (SSE)', () => {
         resolve();
       });
     });
+    wss = attachWebSocketServer(server);
 
     const login = await request(app)
       .post('/api/v1/auth/login')
@@ -27,6 +31,7 @@ describe('GET /api/v1/events (SSE)', () => {
   });
 
   afterAll(async () => {
+    wss.close();
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await prisma.refreshToken.deleteMany({ where: { userId: 'usr-cse-2159' } });
     await prisma.$disconnect();
@@ -88,5 +93,48 @@ describe('GET /api/v1/events (SSE)', () => {
     const globalEvt = { type: 'sync.required' as const, payload: {} };
     expect(shouldDeliverEvent(globalEvt, pri)).toBe(true);
     expect(shouldDeliverEvent(globalEvt, ece)).toBe(true);
+  });
+
+  it('closes unauthenticated WebSocket with 4401 and delivers scoped JSON events', async () => {
+    const closeCode = await new Promise<number>((resolve, reject) => {
+      const ws = new WebSocket(`ws://127.0.0.1:${port}${WS_PATH}`);
+      ws.on('close', (code) => resolve(code));
+      ws.on('error', reject);
+    });
+    expect(closeCode).toBe(4401);
+
+    const received = await new Promise<{ type: string; data: Record<string, unknown> }>(
+      (resolve, reject) => {
+        const ws = new WebSocket(
+          `ws://127.0.0.1:${port}${WS_PATH}?token=${encodeURIComponent(facultyToken)}`
+        );
+        const timer = setTimeout(() => {
+          ws.close();
+          reject(new Error('WS event timeout'));
+        }, 2000);
+        ws.on('open', () => {
+          // Cross-dept event must be filtered out; matching event arrives next
+          setTimeout(() => {
+            emitWorkspaceEvent('leave.updated', {
+              leaveApplicationId: 'LV-OTHER-DEPT',
+              department: 'Other Department',
+            });
+            emitWorkspaceEvent('leave.updated', {
+              leaveApplicationId: 'LV-WS-TEST',
+              department: 'Computer Science and Engineering',
+            });
+          }, 50);
+        });
+        ws.on('message', (raw) => {
+          clearTimeout(timer);
+          ws.close();
+          resolve(JSON.parse(raw.toString('utf8')));
+        });
+        ws.on('error', reject);
+      }
+    );
+
+    expect(received.type).toBe('leave.updated');
+    expect(received.data.leaveApplicationId).toBe('LV-WS-TEST');
   });
 });
