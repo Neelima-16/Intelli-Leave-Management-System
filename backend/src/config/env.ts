@@ -14,6 +14,16 @@ export const envSchema = z
     LLM_BASE_URL: z.string().optional().default(''),
     LLM_MODEL: z.string().optional().default(''),
     LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
+    SMTP_HOST: z.string().optional().default(''),
+    SMTP_PORT: z.coerce.number().int().positive().default(587),
+    SMTP_SECURE: z
+      .union([z.boolean(), z.string()])
+      .optional()
+      .default(false)
+      .transform((v) => v === true || v === 'true'),
+    SMTP_USER: z.string().optional().default(''),
+    SMTP_PASS: z.string().optional().default(''),
+    SMTP_FROM: z.string().optional().default('Intelli Leave <noreply@mictech.edu.in>'),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV !== 'production') return;

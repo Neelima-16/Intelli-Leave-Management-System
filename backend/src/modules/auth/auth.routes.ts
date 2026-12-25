@@ -23,6 +23,7 @@ import {
   validatePasswordStrength,
   verifyRefreshToken,
 } from './auth.utils.js';
+import { sendOtpEmail } from './mailer.js';
 
 export const authRouter = Router();
 
@@ -243,9 +244,11 @@ authRouter.post('/forgot-password', authRateLimiter, async (req, res, next) => {
             resendAvailableAt,
           },
         });
-        if (env.NODE_ENV !== 'production') {
-          console.log(`[DEV OTP] ${user.email}: ${otp}`);
-        }
+        await sendOtpEmail({
+          to: user.email,
+          otp,
+          expiresInMinutes: Math.round(OTP_EXPIRY_MS / 60_000),
+        });
       }
     }
 
