@@ -24,6 +24,7 @@ export const envSchema = z
     SMTP_USER: z.string().optional().default(''),
     SMTP_PASS: z.string().optional().default(''),
     SMTP_FROM: z.string().optional().default('Intelli Leave <noreply@mictech.edu.in>'),
+    UPLOADS_DIR: z.string().optional().default(''),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV !== 'production') return;
