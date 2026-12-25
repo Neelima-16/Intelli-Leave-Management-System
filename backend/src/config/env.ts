@@ -9,6 +9,11 @@ export const envSchema = z
     CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
     JWT_ACCESS_SECRET: z.string().min(16).default('dev-access-secret-change-in-production'),
     JWT_REFRESH_SECRET: z.string().min(16).default('dev-refresh-secret-change-in-production'),
+    LLM_PROVIDER: z.enum(['none', 'openai', 'nim', 'gemini']).default('none'),
+    LLM_API_KEY: z.string().optional().default(''),
+    LLM_BASE_URL: z.string().optional().default(''),
+    LLM_MODEL: z.string().optional().default(''),
+    LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV !== 'production') return;
