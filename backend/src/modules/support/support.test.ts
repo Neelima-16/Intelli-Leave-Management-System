@@ -1,7 +1,8 @@
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
+import { generateAssistantReply } from './llm.js';
 
 describe('Support inquiries & AI assistant routes', () => {
   const app = createApp();
@@ -13,6 +14,10 @@ describe('Support inquiries & AI assistant routes', () => {
       .post('/api/v1/auth/login')
       .send({ identifier: '2159', password: 'CSE@2159' });
     facultyToken = login.body.accessToken;
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   afterAll(async () => {
@@ -57,5 +62,62 @@ describe('Support inquiries & AI assistant routes', () => {
       .send({ promptId: 'sop' });
     expect(sopReply.status).toBe(200);
     expect(sopReply.body.reply).toContain('Approval SOP');
+    expect(sopReply.body.provider).toBe('local');
+  });
+
+  it('supports OpenAI-compatible/NIM and Gemini adapters with graceful fallback', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+
+    // NVIDIA NIM / OpenAI-compatible
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ choices: [{ message: { content: 'NIM reply' } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    const nim = await generateAssistantReply({
+      systemPrompt: 'sys',
+      userPrompt: 'usr',
+      fallbackReply: 'fallback',
+      config: { provider: 'nim', apiKey: 'test-nim-key', timeoutMs: 2000 },
+    });
+    expect(nim).toEqual({ reply: 'NIM reply', provider: 'nim' });
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      'https://integrate.api.nvidia.com/v1/chat/completions'
+    );
+
+    // Gemini native REST
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Gemini reply' }] } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    const gem = await generateAssistantReply({
+      systemPrompt: 'sys',
+      userPrompt: 'usr',
+      fallbackReply: 'fallback',
+      config: { provider: 'gemini', apiKey: 'test-gem-key', timeoutMs: 2000 },
+    });
+    expect(gem).toEqual({ reply: 'Gemini reply', provider: 'gemini' });
+    expect(String(fetchMock.mock.calls[1][0])).toContain(
+      'generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+    );
+
+    // Custom OpenAI-compatible error -> fallback to local
+    fetchMock.mockResolvedValueOnce(new Response('boom', { status: 500 }));
+    const fb = await generateAssistantReply({
+      systemPrompt: 'sys',
+      userPrompt: 'usr',
+      fallbackReply: 'local-fallback',
+      config: {
+        provider: 'openai',
+        apiKey: 'test-key',
+        baseUrl: 'http://localhost:11434/v1',
+        model: 'llama3',
+        timeoutMs: 2000,
+      },
+    });
+    expect(fb).toEqual({ reply: 'local-fallback', provider: 'local' });
   });
 });

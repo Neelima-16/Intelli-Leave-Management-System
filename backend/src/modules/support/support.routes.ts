@@ -7,6 +7,7 @@ import {
   calculateFacultyClSummary,
   calculateFacultySclSummary,
 } from '../leaves/leave.helpers.js';
+import { generateAssistantReply } from './llm.js';
 
 export const supportRouter = Router();
 export const aiRouter = Router();
@@ -59,23 +60,34 @@ aiRouter.post('/assistant', requireAuth, async (req: AuthenticatedRequest, res, 
     const cl = calculateFacultyClSummary({ facultyId: caller.employeeId, leaveApplications });
     const scl = calculateFacultySclSummary({ facultyId: caller.employeeId, leaveApplications });
 
-    let reply: string;
+    const latest = leaveApplications[0];
+    const latestText = latest
+      ? `Latest application: ${latest.id} (${latest.leaveType}, ${latest.leaveDate}) — Status: ${latest.approvalStatus}.`
+      : 'You currently have no leave applications on record.';
+
+    let fallbackReply: string;
     if (promptKey.includes('sop') || promptKey.includes('pipeline') || promptKey.includes('workflow')) {
-      reply =
+      fallbackReply =
         'Approval SOP: (1) Create a leave draft (6d CL / 8d SCL per semester). (2) Arrange 100% same-department conflict-free class cover for all affected slots. (3) Submit to HOD (Teaching HOD self-leaves bypass directly to Principal as Awaiting Independent Review). (4) Principal issues final sanction.';
     } else if (promptKey.includes('draft') || promptKey.includes('letter')) {
-      reply = `Subject: Leave Application — ${caller.name} (${caller.employeeId})\n\nRespected Sir/Madam,\nI kindly request leave for the specified dates. Class cover arrangements are coordinated with same-department colleagues. Kindly grant approval.\n\nRegards,\n${caller.name}\n${caller.department || 'MIC College of Technology'}`;
+      fallbackReply = `Subject: Leave Application — ${caller.name} (${caller.employeeId})\n\nRespected Sir/Madam,\nI kindly request leave for the specified dates. Class cover arrangements are coordinated with same-department colleagues. Kindly grant approval.\n\nRegards,\n${caller.name}\n${caller.department || 'MIC College of Technology'}`;
     } else if (promptKey.includes('balance') || promptKey.includes('cl') || promptKey.includes('scl')) {
-      reply = `Leave Balances (${cl.semesterId}): Casual Leave (CL) — ${cl.usedDays}/${cl.entitlementDays} used, ${cl.remainingDays} remaining (${cl.pendingDays} pending). Special Casual Leave (SCL) — ${scl.usedDays}/${scl.entitlementDays} used, ${scl.remainingDays} remaining (${scl.pendingDays} pending).`;
+      fallbackReply = `Leave Balances (${cl.semesterId}): Casual Leave (CL) — ${cl.usedDays}/${cl.entitlementDays} used, ${cl.remainingDays} remaining (${cl.pendingDays} pending). Special Casual Leave (SCL) — ${scl.usedDays}/${scl.entitlementDays} used, ${scl.remainingDays} remaining (${scl.pendingDays} pending).`;
     } else {
-      const latest = leaveApplications[0];
-      const latestText = latest
-        ? `Latest application: ${latest.id} (${latest.leaveType}, ${latest.leaveDate}) — Status: ${latest.approvalStatus}.`
-        : 'You currently have no leave applications on record.';
-      reply = `Hello ${caller.name}. ${latestText} Remaining balances: ${cl.remainingDays}/${cl.entitlementDays} CL, ${scl.remainingDays}/${scl.entitlementDays} SCL.`;
+      fallbackReply = `Hello ${caller.name}. ${latestText} Remaining balances: ${cl.remainingDays}/${cl.entitlementDays} CL, ${scl.remainingDays}/${scl.entitlementDays} SCL.`;
     }
 
-    res.status(200).json({ reply });
+    const systemPrompt = [
+      'You are the Intelli Leave Management System institutional assistant.',
+      `Caller: ${caller.name} (${caller.employeeId}), Role: ${caller.role}, Dept: ${caller.department || 'Institution'}.`,
+      `Balances (${cl.semesterId}): CL ${cl.usedDays}/${cl.entitlementDays} used (${cl.remainingDays} remaining, ${cl.pendingDays} pending); SCL ${scl.usedDays}/${scl.entitlementDays} used (${scl.remainingDays} remaining, ${scl.pendingDays} pending).`,
+      latestText,
+      'Be concise, factual, and grounded strictly in the provided institutional data.',
+    ].join('\n');
+
+    const userPrompt = body.promptText?.trim() || body.promptId?.trim() || 'Summarize my leave status.';
+    const result = await generateAssistantReply({ systemPrompt, userPrompt, fallbackReply });
+    res.status(200).json(result);
   } catch (err) {
     next(err);
   }
