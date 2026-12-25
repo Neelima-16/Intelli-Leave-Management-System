@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth, type AuthenticatedRequest } from '../../middleware/auth.js';
-import { subscribeWorkspaceEvents } from './events.hub.js';
+import { shouldDeliverEvent, subscribeWorkspaceEvents } from './events.hub.js';
 
 export const eventsRouter = Router();
 
@@ -13,7 +13,9 @@ eventsRouter.get('/', requireAuth, (req: AuthenticatedRequest, res) => {
 
   res.write(': connected\n\n');
 
+  const caller = req.user!;
   const unsubscribe = subscribeWorkspaceEvents((evt) => {
+    if (!shouldDeliverEvent(evt, caller)) return;
     res.write(`event: ${evt.type}\ndata: ${JSON.stringify(evt.payload)}\n\n`);
   });
 

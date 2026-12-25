@@ -23,6 +23,18 @@ export function emitWorkspaceEvent(
   bus.emit('workspace', { type, payload } satisfies WorkspaceEvent);
 }
 
+export function shouldDeliverEvent(
+  evt: WorkspaceEvent,
+  user: { employeeId: string; department: string | null; roles: string[] }
+): boolean {
+  if (user.roles.includes('Principal')) return true;
+  const recipientId = typeof evt.payload.recipientId === 'string' ? evt.payload.recipientId : null;
+  if (recipientId) return recipientId === user.employeeId;
+  const department = typeof evt.payload.department === 'string' ? evt.payload.department : null;
+  if (department) return department === user.department;
+  return true;
+}
+
 export function subscribeWorkspaceEvents(
   listener: (event: WorkspaceEvent) => void
 ): () => void {

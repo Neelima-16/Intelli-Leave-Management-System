@@ -317,7 +317,10 @@ leaveRouter.post(
         });
       });
 
-      emitWorkspaceEvent('leave.updated', { leaveApplicationId: created.id });
+      emitWorkspaceEvent('leave.updated', {
+        leaveApplicationId: created.id,
+        department: created.department,
+      });
       res.status(201).json(serializeLeaveApplication(created));
     } catch (err) {
       next(err);
@@ -475,7 +478,10 @@ leaveRouter.patch(
         });
       });
 
-      emitWorkspaceEvent('leave.updated', { leaveApplicationId: updated.id });
+      emitWorkspaceEvent('leave.updated', {
+        leaveApplicationId: updated.id,
+        department: updated.department,
+      });
       res.status(200).json(serializeLeaveApplication(updated));
     } catch (err) {
       next(err);
@@ -566,7 +572,10 @@ leaveRouter.post(
         });
       });
 
-      emitWorkspaceEvent('leave.updated', { leaveApplicationId: updated.id });
+      emitWorkspaceEvent('leave.updated', {
+        leaveApplicationId: updated.id,
+        department: updated.department,
+      });
       res.status(200).json({
         ...serializeLeaveApplication(updated),
         status: updated.approvalStatus,
@@ -685,7 +694,10 @@ leaveRouter.post(
         });
       });
 
-      emitWorkspaceEvent('leave.updated', { leaveApplicationId: updated.id });
+      emitWorkspaceEvent('leave.updated', {
+        leaveApplicationId: updated.id,
+        department: updated.department,
+      });
       res.status(200).json({
         ...serializeLeaveApplication(updated),
         status: updated.approvalStatus,
@@ -812,7 +824,10 @@ leaveRouter.post(
         });
       });
 
-      emitWorkspaceEvent('leave.updated', { leaveApplicationId: updated.id });
+      emitWorkspaceEvent('leave.updated', {
+        leaveApplicationId: updated.id,
+        department: updated.department,
+      });
       res.status(200).json(serializeLeaveApplication(updated));
     } catch (err) {
       next(err);
@@ -929,7 +944,10 @@ leaveRouter.post(
         });
       });
 
-      emitWorkspaceEvent('leave.updated', { leaveApplicationId: updated.id });
+      emitWorkspaceEvent('leave.updated', {
+        leaveApplicationId: updated.id,
+        department: updated.department,
+      });
       res.status(200).json(serializeLeaveApplication(updated));
     } catch (err) {
       next(err);

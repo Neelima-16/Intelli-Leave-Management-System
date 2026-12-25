@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
-import { emitWorkspaceEvent } from './events.hub.js';
+import { emitWorkspaceEvent, shouldDeliverEvent } from './events.hub.js';
 
 describe('GET /api/v1/events (SSE)', () => {
   const app = createApp();
@@ -66,5 +66,27 @@ describe('GET /api/v1/events (SSE)', () => {
     expect(received.contentType).toContain('text/event-stream');
     expect(received.chunk).toContain('event: leave.updated');
     expect(received.chunk).toContain('"leaveApplicationId":"LV-SSE-TEST"');
+  });
+
+  it('filters delivered events by recipientId and department (Principal receives all)', () => {
+    const pri = { employeeId: 'MIC-PRI-001', department: null, roles: ['Principal'] };
+    const cseA = { employeeId: '2159', department: 'CSE', roles: ['Faculty'] };
+    const cseB = { employeeId: '2018', department: 'CSE', roles: ['Faculty'] };
+    const ece = { employeeId: '3001', department: 'ECE', roles: ['Faculty'] };
+
+    const scopedNotif = { type: 'notification.created' as const, payload: { recipientId: '2159' } };
+    expect(shouldDeliverEvent(scopedNotif, pri)).toBe(true);
+    expect(shouldDeliverEvent(scopedNotif, cseA)).toBe(true);
+    expect(shouldDeliverEvent(scopedNotif, cseB)).toBe(false);
+    expect(shouldDeliverEvent(scopedNotif, ece)).toBe(false);
+
+    const scopedDept = { type: 'leave.updated' as const, payload: { department: 'CSE' } };
+    expect(shouldDeliverEvent(scopedDept, pri)).toBe(true);
+    expect(shouldDeliverEvent(scopedDept, cseA)).toBe(true);
+    expect(shouldDeliverEvent(scopedDept, ece)).toBe(false);
+
+    const globalEvt = { type: 'sync.required' as const, payload: {} };
+    expect(shouldDeliverEvent(globalEvt, pri)).toBe(true);
+    expect(shouldDeliverEvent(globalEvt, ece)).toBe(true);
   });
 });
