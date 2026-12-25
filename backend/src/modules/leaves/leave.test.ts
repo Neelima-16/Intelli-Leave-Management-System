@@ -294,4 +294,113 @@ describe('Leave routes (Stage 5A balances & list)', () => {
       where: { recipientId: '2018', message: { contains: draft.body.id } },
     });
   });
+
+  it('requires salaryDeductionAcknowledged: true for Leave with Salary Deduction', async () => {
+    const blocked = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-04-12',
+        leaveType: 'Leave with Salary Deduction',
+        reason: 'Personal unpaid leave',
+      });
+    expect(blocked.status).toBe(400);
+    expect(blocked.body.code).toBe('VALIDATION_FAILED');
+
+    const ok = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-04-12',
+        leaveType: 'Leave with Salary Deduction',
+        reason: 'Personal unpaid leave',
+        salaryDeductionAcknowledged: true,
+      });
+    expect(ok.status).toBe(201);
+    expect(ok.body.salaryDeductionAcknowledged).toBe(true);
+    tempIds.push(ok.body.id);
+  });
+
+  it('rejects supporting document larger than 5 MB with 400 FILE_TOO_LARGE', async () => {
+    const oversize = Buffer.alloc(5 * 1024 * 1024 + 1, 0x25);
+    const res = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .field('leaveDate', '2027-04-15')
+      .field('leaveType', 'Casual Leave')
+      .field('reason', 'Oversized upload check')
+      .attach('supportingFile', oversize, {
+        filename: 'oversize.pdf',
+        contentType: 'application/pdf',
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('FILE_TOO_LARGE');
+  });
+
+  it('refreshes affectedSlots and cancels stale covers when PATCH changes schedule', async () => {
+    const draft = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-04-19', // Monday
+        leaveType: 'Casual Leave',
+        reason: 'Schedule reset check',
+        timetableSemester: '5th Semester',
+      });
+    expect(draft.status).toBe(201);
+    expect(draft.body.affectedClasses.length).toBeGreaterThan(0);
+    tempIds.push(draft.body.id);
+
+    await prisma.coverRequest.create({
+      data: {
+        id: 'TEST-CR-STALE',
+        leaveApplicationId: draft.body.id,
+        classSlotId: draft.body.affectedClasses[0].id,
+        leaveDate: '2027-04-19',
+        period: 1,
+        startTime: '09:00',
+        endTime: '10:00',
+        className: 'CSE III-A',
+        subject: 'OS',
+        department: 'Computer Science and Engineering',
+        requesterId: '2159',
+        requesterName: 'Ms. Ch. Sai Sirisha',
+        substituteId: '2018',
+        substituteName: 'Mr. Y. Siva Prasad',
+        status: 'Pending',
+      },
+    });
+    await prisma.coverAssignment.create({
+      data: {
+        id: 'TEST-CA-STALE',
+        leaveApplicationId: draft.body.id,
+        classSlotId: draft.body.affectedClasses[0].id,
+        leaveDate: '2027-04-19',
+        period: 1,
+        startTime: '09:00',
+        endTime: '10:00',
+        className: 'CSE III-A',
+        subject: 'OS',
+        substituteId: '2018',
+        substituteName: 'Mr. Y. Siva Prasad',
+      },
+    });
+
+    const patched = await request(app)
+      .patch(`/api/v1/leaves/${draft.body.id}`)
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-04-25', // Sunday (0 slots)
+        leaveEndDate: '2027-04-25',
+      });
+    expect(patched.status).toBe(200);
+    expect(patched.body.affectedClasses).toHaveLength(0);
+
+    const [staleReq, assignCount] = await Promise.all([
+      prisma.coverRequest.findUnique({ where: { id: 'TEST-CR-STALE' } }),
+      prisma.coverAssignment.count({ where: { leaveApplicationId: draft.body.id } }),
+    ]);
+    expect(staleReq?.status).toBe('Cancelled');
+    expect(assignCount).toBe(0);
+  });
 });
