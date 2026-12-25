@@ -1,0 +1,13 @@
+node_modules
+backend/node_modules
+dist
+backend/dist
+backend/uploads
+.env
+.env.*
+!.env.example
+!backend/.env.example
+.git
+.agents
+graphify-out
+docs
