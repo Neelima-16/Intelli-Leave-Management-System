@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { AppError } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth, type AuthenticatedRequest } from '../../middleware/auth.js';
+import { buildCoverUpdateEmail, notifyUsersByEmail } from '../auth/mailer.js';
 import { isHodOnly, isPrincipal } from '../directory/directory.routes.js';
 import { emitWorkspaceEvent } from '../events/events.hub.js';
 import { inferYearAndSemester } from '../timetable/timetable.helpers.js';
@@ -170,6 +171,18 @@ coverRouter.post('/requests', requireAuth, async (req: AuthenticatedRequest, res
       department: app.department,
     });
     emitWorkspaceEvent('notification.created', { recipientId: body.substituteId, leaveApplicationId: app.id });
+    void notifyUsersByEmail(
+      [body.substituteId],
+      buildCoverUpdateEmail({
+        requesterName: caller.name,
+        substituteName: created.substituteName,
+        subject: created.subject,
+        className: created.className,
+        leaveDate: created.leaveDate,
+        timeRange: `${created.startTime}–${created.endTime}`,
+        status: 'Requested',
+      })
+    );
     res.status(201).json(created);
   } catch (err) {
     next(err);
@@ -293,6 +306,18 @@ coverRouter.post(
         department: coverReq.department,
       });
       emitWorkspaceEvent('notification.created', { recipientId: coverReq.requesterId, leaveApplicationId: coverReq.leaveApplicationId });
+      void notifyUsersByEmail(
+        [coverReq.requesterId],
+        buildCoverUpdateEmail({
+          requesterName: coverReq.requesterName,
+          substituteName: coverReq.substituteName,
+          subject: coverReq.subject,
+          className: coverReq.className,
+          leaveDate: coverReq.leaveDate,
+          timeRange: `${coverReq.startTime}–${coverReq.endTime}`,
+          status: decision,
+        })
+      );
       res.status(200).json(updated);
     } catch (err) {
       next(err);

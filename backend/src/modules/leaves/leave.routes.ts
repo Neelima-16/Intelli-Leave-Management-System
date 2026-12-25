@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { AppError } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth, requireRoles, type AuthenticatedRequest } from '../../middleware/auth.js';
+import { buildLeaveStatusEmail, notifyUsersByEmail } from '../auth/mailer.js';
 import { verifyApplicationCoverIntegrity } from '../covers/cover.service.js';
 import { isHodOnly, isPrincipal } from '../directory/directory.routes.js';
 import { emitWorkspaceEvent } from '../events/events.hub.js';
@@ -698,6 +699,17 @@ leaveRouter.post(
         leaveApplicationId: updated.id,
         department: updated.department,
       });
+      void notifyUsersByEmail(
+        recipientUsers.map((u) => u.employeeId),
+        buildLeaveStatusEmail({
+          leaveId: updated.id,
+          facultyName: updated.facultyName,
+          leaveType: updated.leaveType,
+          leaveDate: updated.leaveDate,
+          status: updated.approvalStatus,
+          actorName: caller.name,
+        })
+      );
       res.status(200).json({
         ...serializeLeaveApplication(updated),
         status: updated.approvalStatus,
@@ -828,6 +840,18 @@ leaveRouter.post(
         leaveApplicationId: updated.id,
         department: updated.department,
       });
+      void notifyUsersByEmail(
+        [existing.facultyId, ...principals.map((p) => p.employeeId)],
+        buildLeaveStatusEmail({
+          leaveId: updated.id,
+          facultyName: updated.facultyName,
+          leaveType: updated.leaveType,
+          leaveDate: updated.leaveDate,
+          status: updated.approvalStatus,
+          actorName: caller.name,
+          remarks,
+        })
+      );
       res.status(200).json(serializeLeaveApplication(updated));
     } catch (err) {
       next(err);
@@ -948,6 +972,18 @@ leaveRouter.post(
         leaveApplicationId: updated.id,
         department: updated.department,
       });
+      void notifyUsersByEmail(
+        [existing.facultyId],
+        buildLeaveStatusEmail({
+          leaveId: updated.id,
+          facultyName: updated.facultyName,
+          leaveType: updated.leaveType,
+          leaveDate: updated.leaveDate,
+          status: updated.approvalStatus,
+          actorName: caller.name,
+          remarks,
+        })
+      );
       res.status(200).json(serializeLeaveApplication(updated));
     } catch (err) {
       next(err);
