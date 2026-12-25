@@ -36,5 +36,18 @@ describe('Seed parity', () => {
       '1382',
       'MIC-PRI-001',
     ]);
+
+    const [slots, seededReqs, seededAssigns] = await Promise.all([
+      prisma.affectedSlot.findMany({ select: { id: true } }),
+      prisma.coverRequest.findMany({ select: { classSlotId: true } }),
+      prisma.coverAssignment.findMany({ select: { classSlotId: true } }),
+    ]);
+    const slotIds = new Set(slots.map((s) => s.id));
+    for (const reqRow of seededReqs) {
+      expect(slotIds.has(reqRow.classSlotId)).toBe(true);
+    }
+    for (const assignRow of seededAssigns) {
+      expect(slotIds.has(assignRow.classSlotId)).toBe(true);
+    }
   });
 });

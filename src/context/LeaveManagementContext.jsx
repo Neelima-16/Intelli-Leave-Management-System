@@ -34,6 +34,8 @@ import {
   isApprovedStatus,
   isCancelledOrWithdrawnStatus,
   isRejectedStatus,
+  matchesClassSlotId,
+  normalizeClassSlotKey,
   resolveHodApprovalTargetStatus,
   resolveSemesterForDate,
   validateAndBuildCategoryMetadata,
@@ -1027,7 +1029,8 @@ export function LeaveManagementProvider({ children }) {
 
       const alreadyAccepted = store.coverAssignments.find(
         (ca) =>
-          ca.leaveApplicationId === leaveApplicationId && ca.classSlotId === slot.id
+          ca.leaveApplicationId === leaveApplicationId &&
+          matchesClassSlotId(ca.classSlotId, slot.id)
       );
       if (alreadyAccepted) {
         return {
@@ -1056,7 +1059,7 @@ export function LeaveManagementProvider({ children }) {
       const existingPending = store.coverRequests.find(
         (cr) =>
           cr.leaveApplicationId === leaveApplicationId &&
-          cr.classSlotId === slot.id &&
+          matchesClassSlotId(cr.classSlotId, slot.id) &&
           cr.status === 'Pending'
       );
       if (existingPending) {
@@ -1164,7 +1167,7 @@ export function LeaveManagementProvider({ children }) {
         const duplicateAccepted = store.coverAssignments.find(
           (ca) =>
             ca.leaveApplicationId === targetReq.leaveApplicationId &&
-            ca.classSlotId === targetReq.classSlotId
+            matchesClassSlotId(ca.classSlotId, targetReq.classSlotId)
         );
         if (duplicateAccepted) {
           return {
@@ -1177,7 +1180,7 @@ export function LeaveManagementProvider({ children }) {
           (ca) =>
             ca.substituteId === targetReq.substituteId &&
             ca.leaveDate === targetReq.leaveDate &&
-            (ca.classSlotId === targetReq.classSlotId ||
+            (matchesClassSlotId(ca.classSlotId, targetReq.classSlotId) ||
               timesOverlap(ca.startTime, ca.endTime, targetReq.startTime, targetReq.endTime))
         );
         if (slotConflict) {
@@ -1291,10 +1294,12 @@ export function LeaveManagementProvider({ children }) {
 
       const slots = (app.affectedClasses || []).map((slot) => {
         const assignment = store.coverAssignments.find(
-          (ca) => ca.leaveApplicationId === app.id && ca.classSlotId === slot.id
+          (ca) =>
+            ca.leaveApplicationId === app.id && matchesClassSlotId(ca.classSlotId, slot.id)
         );
         const requests = store.coverRequests.filter(
-          (cr) => cr.leaveApplicationId === app.id && cr.classSlotId === slot.id
+          (cr) =>
+            cr.leaveApplicationId === app.id && matchesClassSlotId(cr.classSlotId, slot.id)
         );
         const latestRequest = requests[0] || null;
 
@@ -1499,17 +1504,19 @@ export function LeaveManagementProvider({ children }) {
         const dayName = getDayNameFromDate(slotDate);
         const slotIssues = [];
         const assignment = store.coverAssignments.find(
-          (ca) => ca.leaveApplicationId === app.id && ca.classSlotId === slot.id
+          (ca) =>
+            ca.leaveApplicationId === app.id && matchesClassSlotId(ca.classSlotId, slot.id)
         );
         const latestRequest =
           store.coverRequests.find(
             (cr) =>
               cr.leaveApplicationId === app.id &&
-              cr.classSlotId === slot.id &&
+              matchesClassSlotId(cr.classSlotId, slot.id) &&
               cr.status === 'Pending'
           ) ||
           store.coverRequests.find(
-            (cr) => cr.leaveApplicationId === app.id && cr.classSlotId === slot.id
+            (cr) =>
+              cr.leaveApplicationId === app.id && matchesClassSlotId(cr.classSlotId, slot.id)
           );
 
         if (!assignment) {
@@ -1720,18 +1727,22 @@ export function LeaveManagementProvider({ children }) {
             effectiveTimetableSemester
           )
         : app.affectedClasses;
-      const validSlotIds = new Set((nextAffectedClasses || []).map((s) => s.id));
+      const validSlotKeys = new Set(
+        (nextAffectedClasses || []).map((s) => normalizeClassSlotKey(s.id))
+      );
 
       const nextAssignments = datesChanged
         ? store.coverAssignments.filter(
-            (ca) => ca.leaveApplicationId !== app.id || validSlotIds.has(ca.classSlotId)
+            (ca) =>
+              ca.leaveApplicationId !== app.id ||
+              validSlotKeys.has(normalizeClassSlotKey(ca.classSlotId))
           )
         : store.coverAssignments;
       const nextRequests = datesChanged
         ? store.coverRequests.map((cr) =>
             cr.leaveApplicationId === app.id &&
             (cr.status === 'Pending' || cr.status === 'Accepted') &&
-            !validSlotIds.has(cr.classSlotId)
+            !validSlotKeys.has(normalizeClassSlotKey(cr.classSlotId))
               ? { ...cr, status: 'Cancelled', respondedAt: nowIso }
               : cr
           )

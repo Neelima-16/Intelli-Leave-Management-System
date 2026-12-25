@@ -546,3 +546,15 @@ export function escapeCsvCell(value) {
   }
   return str;
 }
+
+/** Strips `<appId>::` prefix from seeded/API slot IDs so bare and prefixed IDs match. */
+export function normalizeClassSlotKey(slotId) {
+  const raw = String(slotId || '');
+  const sep = raw.indexOf('::');
+  return sep >= 0 ? raw.slice(sep + 2) : raw;
+}
+
+export function matchesClassSlotId(a, b) {
+  if (!a || !b) return false;
+  return a === b || normalizeClassSlotKey(a) === normalizeClassSlotKey(b);
+}

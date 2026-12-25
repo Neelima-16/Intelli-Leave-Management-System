@@ -138,43 +138,55 @@ async function main() {
 
   await prisma.coverRequest.createMany({
     skipDuplicates: true,
-    data: INITIAL_COVER_REQUESTS.map((cr: Record<string, unknown>) => ({
-      id: String(cr.id),
-      leaveApplicationId: String(cr.leaveApplicationId),
-      classSlotId: String(cr.classSlotId),
-      leaveDate: String(cr.leaveDate),
-      period: typeof cr.period === 'number' ? cr.period : null,
-      startTime: String(cr.startTime),
-      endTime: String(cr.endTime),
-      className: String(cr.className),
-      subject: String(cr.subject),
-      department: String(cr.department),
-      requesterId: String(cr.requesterId),
-      requesterName: String(cr.requesterName),
-      substituteId: String(cr.substituteId),
-      substituteName: String(cr.substituteName),
-      status: String(cr.status ?? 'Pending'),
-      createdAt: cr.createdAt ? new Date(String(cr.createdAt)) : new Date(),
-      respondedAt: cr.respondedAt ? new Date(String(cr.respondedAt)) : null,
-    })),
+    data: INITIAL_COVER_REQUESTS.map((cr: Record<string, unknown>) => {
+      const rawSlotId = String(cr.classSlotId);
+      const prefixedSlotId = rawSlotId.includes('::')
+        ? rawSlotId
+        : `${String(cr.leaveApplicationId)}::${rawSlotId}`;
+      return {
+        id: String(cr.id),
+        leaveApplicationId: String(cr.leaveApplicationId),
+        classSlotId: prefixedSlotId,
+        leaveDate: String(cr.leaveDate),
+        period: typeof cr.period === 'number' ? cr.period : null,
+        startTime: String(cr.startTime),
+        endTime: String(cr.endTime),
+        className: String(cr.className),
+        subject: String(cr.subject),
+        department: String(cr.department),
+        requesterId: String(cr.requesterId),
+        requesterName: String(cr.requesterName),
+        substituteId: String(cr.substituteId),
+        substituteName: String(cr.substituteName),
+        status: String(cr.status ?? 'Pending'),
+        createdAt: cr.createdAt ? new Date(String(cr.createdAt)) : new Date(),
+        respondedAt: cr.respondedAt ? new Date(String(cr.respondedAt)) : null,
+      };
+    }),
   });
 
   await prisma.coverAssignment.createMany({
     skipDuplicates: true,
-    data: INITIAL_COVER_ASSIGNMENTS.map((ca: Record<string, unknown>) => ({
-      id: String(ca.id),
-      leaveApplicationId: String(ca.leaveApplicationId),
-      classSlotId: String(ca.classSlotId),
-      leaveDate: String(ca.leaveDate),
-      period: typeof ca.period === 'number' ? ca.period : null,
-      startTime: String(ca.startTime),
-      endTime: String(ca.endTime),
-      className: String(ca.className),
-      subject: String(ca.subject),
-      substituteId: String(ca.substituteId),
-      substituteName: String(ca.substituteName),
-      assignedAt: ca.assignedAt ? new Date(String(ca.assignedAt)) : new Date(),
-    })),
+    data: INITIAL_COVER_ASSIGNMENTS.map((ca: Record<string, unknown>) => {
+      const rawSlotId = String(ca.classSlotId);
+      const prefixedSlotId = rawSlotId.includes('::')
+        ? rawSlotId
+        : `${String(ca.leaveApplicationId)}::${rawSlotId}`;
+      return {
+        id: String(ca.id),
+        leaveApplicationId: String(ca.leaveApplicationId),
+        classSlotId: prefixedSlotId,
+        leaveDate: String(ca.leaveDate),
+        period: typeof ca.period === 'number' ? ca.period : null,
+        startTime: String(ca.startTime),
+        endTime: String(ca.endTime),
+        className: String(ca.className),
+        subject: String(ca.subject),
+        substituteId: String(ca.substituteId),
+        substituteName: String(ca.substituteName),
+        assignedAt: ca.assignedAt ? new Date(String(ca.assignedAt)) : new Date(),
+      };
+    }),
   });
 
   await prisma.approvalHistory.createMany({
