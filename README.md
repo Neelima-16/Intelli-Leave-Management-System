@@ -349,7 +349,36 @@ The frontend ships with a complete REST client, typed domain services, React hoo
 - **Workspace Hydration (`GET /api/v1/workspace/bootstrap`):** Loads role-scoped operational state on boot (automatically falling back to parallel `GET /directory`, `GET /timetable`, `GET /leaves`, and `GET /notifications` calls if `/workspace/bootstrap` is omitted).
 - **Live Push Events:** SSE endpoint `GET /api/v1/events` (or WebSocket) supporting `leave.updated`, `cover.updated`, `notification.created`, `timetable.updated`, `directory.updated`, and `sync.required`.
 
-See [`docs/BACKEND_API_CONTRACT.md`](./docs/BACKEND_API_CONTRACT.md) and [`docs/api/openapi.yaml`](./docs/api/openapi.yaml) for full endpoint payloads, server enforcement rules, and `curl` smoke tests.
+### Backend Quick Start (`backend/`)
+
+The repository includes an Express 5 + Prisma 7 + PostgreSQL backend implementing all **39/39 OpenAPI routes** (`backend/`).
+
+```bash
+# 1. Configure environment templates
+cp backend/.env.example backend/.env   # set DATABASE_URL and openssl rand -hex 32 JWT secrets
+cp .env.example .env.local             # set VITE_DATA_SOURCE=api, VITE_API_BASE_URL=/api/v1
+
+# 2. Install, migrate, and seed PostgreSQL
+npm --prefix backend install
+npm --prefix backend run prisma:migrate
+npm --prefix backend run prisma:seed
+
+# 3. Start both frontend (:5173) and backend (:8080) from repo root
+npm run dev:all                        # or `npm run dev:api` for backend only
+```
+
+#### Optional Backend Environment Flags (`backend/.env`)
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | *(empty — dev console OTP)* | Nodemailer SMTP delivery for password-reset OTPs (compatible with Gmail App Passwords) |
+| `LLM_PROVIDER` | `none` | `none` (local DB-grounded replies), `openai` (any OpenAI-compatible endpoint), `nim`, or `gemini` |
+| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_TIMEOUT_MS` | *(empty / `8000`)* | External LLM credentials & overrides (falls back cleanly to local replies on error/timeout) |
+| `UPLOADS_DIR` | `backend/uploads` | Custom filesystem path for uploaded leave supporting documents (`.pdf`, `.jpg`, `.png`, max 5 MB) |
+
+- **Real-Time Transports:** SSE (`GET /api/v1/events`, default) and optional WebSocket (`ws://localhost:8080/api/v1/events/ws` when `VITE_REALTIME_TRANSPORT=ws` and `VITE_WS_URL` are set). Both scope delivery by `recipientId` and `department` (`Principal` receives all).
+
+See [`docs/BACKEND_API_CONTRACT.md`](./docs/BACKEND_API_CONTRACT.md), [`docs/DATABASE_SCHEMA.md`](./docs/DATABASE_SCHEMA.md), and [`docs/api/openapi.yaml`](./docs/api/openapi.yaml) for full endpoint payloads, ERD, server enforcement rules, and `curl` smoke tests.
 
 ---
 
@@ -373,6 +402,7 @@ See [`docs/BACKEND_API_CONTRACT.md`](./docs/BACKEND_API_CONTRACT.md) and [`docs/
 | :--- | :--- | :--- |
 | **Frontend Architecture & Technical Documentation** | [`docs/FRONTEND_DOCUMENTATION.md`](./docs/FRONTEND_DOCUMENTATION.md) | Developers & reviewers |
 | **Backend Integration & API Contract Guide** | [`docs/BACKEND_API_CONTRACT.md`](./docs/BACKEND_API_CONTRACT.md) | Backend engineers |
+| **Database Schema & ERD** | [`docs/DATABASE_SCHEMA.md`](./docs/DATABASE_SCHEMA.md) | Backend engineers & reviewers |
 | **OpenAPI 3.0.3 Schema** | [`docs/api/openapi.yaml`](./docs/api/openapi.yaml) | Swagger / Postman / API codegen |
 | **Word Specification Document (`.docx`)** | [`docs/Intelli_Leave_Frontend_Documentation.docx`](./docs/Intelli_Leave_Frontend_Documentation.docx) | Institutional & academic submission |
 | **Frontend QA Guide (`.pdf`)** | [`docs/Intelli_Leave_Frontend_QA_Guide.pdf`](./docs/Intelli_Leave_Frontend_QA_Guide.pdf) | Manual testing & demo walkthrough |
