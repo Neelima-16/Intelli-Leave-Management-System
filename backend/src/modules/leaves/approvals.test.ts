@@ -207,6 +207,13 @@ describe('Two-tier approval pipeline', () => {
       .set('Authorization', `Bearer ${facultyToken}`)
       .expect(200);
 
+    const hodReturnEmpty = await request(app)
+      .post(`/api/v1/leaves/${d1.body.id}/hod-review`)
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({ decision: 'Returned for Modification', remarks: '   ' });
+    expect(hodReturnEmpty.status).toBe(400);
+    expect(hodReturnEmpty.body.code).toBe('REMARKS_REQUIRED');
+
     const hodReturn = await request(app)
       .post(`/api/v1/leaves/${d1.body.id}/hod-review`)
       .set('Authorization', `Bearer ${hodToken}`)
@@ -270,6 +277,13 @@ describe('Two-tier approval pipeline', () => {
       .set('Authorization', `Bearer ${hodToken}`)
       .send({ decision: 'Forwarded to Principal' })
       .expect(200);
+
+    const priRejectEmpty = await request(app)
+      .post(`/api/v1/leaves/${d2.body.id}/principal-review`)
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({ decision: 'Rejected by Principal', remarks: '' });
+    expect(priRejectEmpty.status).toBe(400);
+    expect(priRejectEmpty.body.code).toBe('REMARKS_REQUIRED');
 
     const priReject = await request(app)
       .post(`/api/v1/leaves/${d2.body.id}/principal-review`)

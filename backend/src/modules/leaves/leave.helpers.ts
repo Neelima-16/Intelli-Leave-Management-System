@@ -73,6 +73,25 @@ export function isPendingPipelineStatus(status: string): boolean {
   );
 }
 
+/** Finds any active (non-rejected, non-withdrawn/cancelled) leave overlapping `[leaveDate, leaveEndDate]`. */
+export function findOverlappingActiveLeave<
+  T extends { id: string; leaveDate: string; leaveEndDate?: string | null; approvalStatus: string }
+>(opts: {
+  leaveApplications: T[];
+  leaveDate: string;
+  leaveEndDate: string;
+  excludeAppId?: string | null;
+}): T | undefined {
+  return opts.leaveApplications.find((app) => {
+    if (opts.excludeAppId && app.id === opts.excludeAppId) return false;
+    if (isRejectedStatus(app.approvalStatus) || isCancelledOrWithdrawnStatus(app.approvalStatus)) {
+      return false;
+    }
+    const existingEnd = app.leaveEndDate || app.leaveDate;
+    return opts.leaveDate <= existingEnd && opts.leaveEndDate >= app.leaveDate;
+  });
+}
+
 export function getCurrentSemester(): SemesterConfig {
   return SEMESTER_CONFIGS.find((s) => s.isCurrent) || SEMESTER_CONFIGS[0];
 }

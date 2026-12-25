@@ -672,13 +672,19 @@ export function LeaveManagementProvider({ children }) {
             leaveService.listLeaves({ department: user?.department, signal: controller.signal }),
             notificationService.list({ recipientId: user?.employeeId, signal: controller.signal }),
           ]);
+          const leaveApps = Array.isArray(leaveRes)
+            ? leaveRes
+            : leaveRes?.applications || [];
           data = {
             facultyDirectory: dirRes?.members || dirRes || [],
             timetables: ttRes?.entries || ttRes || [],
-            leaveApplications: leaveRes?.applications || leaveRes || [],
-            coverRequests: leaveRes?.coverRequests || [],
-            coverAssignments: leaveRes?.coverAssignments || [],
-            approvalHistory: leaveRes?.approvalHistory || [],
+            leaveApplications: leaveApps,
+            coverRequests:
+              leaveRes?.coverRequests || leaveApps.flatMap((a) => a?.coverRequests || []),
+            coverAssignments:
+              leaveRes?.coverAssignments || leaveApps.flatMap((a) => a?.coverAssignments || []),
+            approvalHistory:
+              leaveRes?.approvalHistory || leaveApps.flatMap((a) => a?.approvalHistory || []),
             notifications: notifRes?.notifications || notifRes || [],
           };
         } else {

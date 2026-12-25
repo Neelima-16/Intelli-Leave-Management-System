@@ -265,4 +265,33 @@ describe('Cover routes', () => {
     expect(assignments).toHaveLength(1);
     expect(assignments[0].substituteId).toBe(subB.employeeId);
   });
+
+  it('excludes and blocks substitutes who already have an approved overlapping leave', async () => {
+    const approvedSubLeaveId = 'TEST-SUB-APP-LEAVE';
+    await prisma.leaveApplication.create({
+      data: {
+        id: approvedSubLeaveId,
+        facultyId: substituteId,
+        facultyName: 'On Leave Sub',
+        department: 'Computer Science and Engineering',
+        leaveDate: '2026-12-21',
+        leaveEndDate: '2026-12-21',
+        durationDays: 1,
+        semesterId: 'CSE-III-2026-27',
+        leaveType: 'Casual Leave',
+        reason: 'Approved absence test',
+        approvalStatus: 'Approved by Principal',
+      },
+    });
+    try {
+      const clashVerify = await request(app)
+        .get(`/api/v1/covers/verify/${leaveId}`)
+        .set('Authorization', `Bearer ${hodToken}`);
+      expect(clashVerify.status).toBe(200);
+      expect(clashVerify.body.isValid).toBe(false);
+      expect(clashVerify.body.issues.some((i: string) => /approved leave/i.test(i))).toBe(true);
+    } finally {
+      await prisma.leaveApplication.deleteMany({ where: { id: approvedSubLeaveId } });
+    }
+  });
 });

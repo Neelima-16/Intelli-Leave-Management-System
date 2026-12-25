@@ -403,4 +403,42 @@ describe('Leave routes (Stage 5A balances & list)', () => {
     expect(staleReq?.status).toBe('Cancelled');
     expect(assignCount).toBe(0);
   });
+
+  it('rejects cross-semester ranges (400) and overlapping active leaves (409)', async () => {
+    const crossSem = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-05-13',
+        leaveEndDate: '2027-05-16', // Spans CSE-III-2026-27 -> OUTSIDE-2027-H1
+        leaveType: 'Casual Leave',
+        reason: 'Cross semester check',
+      });
+    expect(crossSem.status).toBe(400);
+    expect(crossSem.body.code).toBe('CROSS_SEMESTER_RANGE');
+
+    const first = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-04-26',
+        leaveEndDate: '2027-04-27',
+        leaveType: 'Casual Leave',
+        reason: 'Overlap baseline',
+      });
+    expect(first.status).toBe(201);
+    tempIds.push(first.body.id);
+
+    const overlap = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({
+        leaveDate: '2027-04-27',
+        leaveEndDate: '2027-04-28',
+        leaveType: 'Special Casual Leave',
+        reason: 'Overlapping date range',
+      });
+    expect(overlap.status).toBe(409);
+    expect(overlap.body.code).toBe('OVERLAPPING_LEAVE');
+  });
 });
