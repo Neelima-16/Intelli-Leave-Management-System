@@ -1,8 +1,8 @@
 .developers-page {
   position: relative;
   min-height: calc(100dvh - var(--header-height));
-  padding-top: calc(var(--header-height) + 64px);
-  padding-bottom: 96px;
+  padding-top: calc(var(--header-height) + var(--space-5));
+  padding-bottom: var(--space-5);
   background-color: var(--bg-primary);
   background-image: var(--bg-body-gradient);
   overflow: hidden;
@@ -30,7 +30,7 @@ html.dark .developers-page__glow {
   max-width: 720px;
   margin-inline: auto;
   text-align: center;
-  margin-bottom: 52px;
+  margin-bottom: var(--space-5);
 }
 
 .developers-eyebrow {
@@ -38,7 +38,7 @@ html.dark .developers-page__glow {
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--accent);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-1);
 }
 
 .developers-hero__title {
@@ -47,7 +47,7 @@ html.dark .developers-page__glow {
   letter-spacing: -0.025em;
   line-height: 1.15;
   color: var(--text-primary);
-  margin-bottom: 14px;
+  margin-bottom: var(--space-2);
 }
 
 .developers-hero__subtitle {
@@ -62,7 +62,7 @@ html.dark .developers-page__glow {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 340px));
   justify-content: center;
-  gap: 24px;
+  gap: var(--space-3);
 }
 
 .developers-grid--single {
@@ -74,7 +74,7 @@ html.dark .developers-page__glow {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   corner-shape: var(--corner-curve);
-  padding: 34px 26px 28px;
+  padding: var(--space-4) var(--space-3);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -98,13 +98,13 @@ html.dark .developer-card {
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  padding: 4px;
+  padding: 0;
   border: 2.5px solid #2563eb;
   background-color: var(--bg-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-3);
   box-shadow: 0 8px 20px rgba(37, 99, 235, 0.16);
 }
 
@@ -161,7 +161,7 @@ html.dark .developer-card__avatar-ring {
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--text-primary);
-  margin-bottom: 4px;
+  margin-bottom: 0;
 }
 
 .developer-card__role {
@@ -178,14 +178,14 @@ html.dark .developer-card__role {
   width: 100%;
   height: 1px;
   background-color: var(--border-subtle);
-  margin-block: 18px;
+  margin-block: var(--space-3);
 }
 
 .developer-card__links {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-1);
 }
 
 .developer-social-btn {

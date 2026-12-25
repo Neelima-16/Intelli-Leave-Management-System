@@ -77,7 +77,7 @@ export function NotificationsPage() {
                       <span className="dash-status-pill dash-status-pill--approved">Unread</span>
                     )}
                   </div>
-                  <div className="dash-list__meta" style={{ marginTop: '4px' }}>
+                  <div className="dash-list__meta" style={{ marginTop: 0 }}>
                     {note.message}
                   </div>
                 </div>

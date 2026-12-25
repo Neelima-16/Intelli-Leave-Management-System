@@ -27,7 +27,7 @@ export function SemesterLeaveBalancePanel({
       </div>
       <div
         className="dash-panel__body"
-        style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}
       >
         <div className="cl-metric-strip cl-metric-strip--4">
           <div className="cl-metric-item">
@@ -53,7 +53,7 @@ export function SemesterLeaveBalancePanel({
             </span>
           </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
           <div
             className="cl-progress-track"
             role="progressbar"
@@ -74,7 +74,7 @@ export function SemesterLeaveBalancePanel({
               display: 'flex',
               flexWrap: 'wrap',
               justifyContent: 'space-between',
-              gap: '6px 14px',
+              gap: 'var(--space-1) var(--space-2)',
               fontSize: '0.75rem',
               color: 'var(--dash-muted)',
             }}

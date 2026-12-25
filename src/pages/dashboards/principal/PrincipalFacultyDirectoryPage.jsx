@@ -101,7 +101,7 @@ export function PrincipalFacultyDirectoryPage() {
             <Search size={16} aria-hidden="true" />
             Search &amp; Department Filter
           </h2>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
             <span
               key={filteredFaculty.length}
               className={`ui-search-bud ${query || deptFilter !== 'ALL' ? 'ui-search-bud--active' : ''}`}
@@ -167,7 +167,7 @@ export function PrincipalFacultyDirectoryPage() {
             <Users size={16} aria-hidden="true" />
             Institution-Wide Faculty Directory
           </h2>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
             <AvatarFanOut
               people={filteredFaculty.map((f) => ({
                 id: f.id || f.employeeId,
@@ -221,7 +221,7 @@ export function PrincipalFacultyDirectoryPage() {
             <tbody>
               {filteredFaculty.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', color: 'var(--dash-muted)', padding: '18px' }}>
+                  <td colSpan={8} style={{ textAlign: 'center', color: 'var(--dash-muted)', padding: 'var(--space-3)' }}>
                     No faculty records match the current search or department filter.
                   </td>
                 </tr>
@@ -265,7 +265,7 @@ export function PrincipalFacultyDirectoryPage() {
                         </span>
                       </CollapseTd>
                       <CollapseTd>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)', alignItems: 'center' }}>
                           <button
                             type="button"
                             className="dash-action-btn dash-action-btn--amber dash-action-btn--sm"

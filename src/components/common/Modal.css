@@ -148,8 +148,8 @@ html.dark dialog.app-modal--amber .app-modal__icon {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
-  padding: 16px 20px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   background-color: #f8fbfe;
   border-bottom: 1px solid #d7e3ef;
   flex-shrink: 0;
@@ -163,7 +163,7 @@ html.dark .app-modal__header {
 .app-modal__heading-wrap {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -178,7 +178,7 @@ html.dark .app-modal__header {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-top: 0;
 }
 
 html.dark .app-modal__icon {
@@ -201,7 +201,7 @@ html.dark .app-modal__title {
 .app-modal__subtitle {
   font-size: 0.8rem;
   color: #64748b;
-  margin-top: 3px;
+  margin-top: 0;
   line-height: 1.4;
 }
 
@@ -252,22 +252,22 @@ html.dark .app-modal__close:hover {
 }
 
 .app-modal__body {
-  padding: 20px;
+  padding: var(--space-3);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-2);
 }
 
 .app-modal__footer {
-  padding: 14px 20px;
+  padding: var(--space-2) var(--space-3);
   background-color: #f8fbfe;
   border-top: 1px solid #d7e3ef;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: var(--space-1);
   flex-shrink: 0;
 }
 
@@ -287,7 +287,7 @@ html.dark .app-modal__footer {
   .app-modal__header,
   .app-modal__body,
   .app-modal__footer {
-    padding: 14px;
+    padding: var(--space-2);
   }
 }
 

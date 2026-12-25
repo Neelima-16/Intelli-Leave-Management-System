@@ -168,7 +168,7 @@ export function ForgotPasswordPage() {
           <ArrowLeft size={15} aria-hidden="true" />
           Back to Login
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
           <span className="forgot-page__env-tag">MIC College Password Assistance</span>
           <ThemeToggleButton className="forgot-theme-toggle" />
         </div>
@@ -211,7 +211,7 @@ export function ForgotPasswordPage() {
                   role="alert"
                   aria-live="assertive"
                 >
-                  <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
+                  <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 0 }} aria-hidden="true" />
                   <span>{fieldError}</span>
                 </div>
               )}
@@ -275,7 +275,7 @@ export function ForgotPasswordPage() {
             <form className="login-form" onSubmit={handleVerifyOtp} noValidate>
               {statusMessage && (
                 <div className="login-form__alert login-form__alert--info" role="status">
-                  <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
+                  <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 0 }} aria-hidden="true" />
                   <span>{statusMessage}</span>
                 </div>
               )}
@@ -286,7 +286,7 @@ export function ForgotPasswordPage() {
                   role="alert"
                   aria-live="assertive"
                 >
-                  <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
+                  <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 0 }} aria-hidden="true" />
                   <span>{fieldError}</span>
                 </div>
               )}
@@ -340,7 +340,7 @@ export function ForgotPasswordPage() {
               <div className="otp-meta-strip">
                 <div className={`otp-meta-box ${isExpired ? 'otp-meta-box--expired' : ''}`}>
                   <span className="otp-meta-box__label">
-                    <Clock size={11} style={{ display: 'inline', marginRight: 4 }} aria-hidden="true" />
+                    <Clock size={11} style={{ display: 'inline', marginRight: 'var(--space-1)' }} aria-hidden="true" />
                     OTP Validity (5 Min)
                   </span>
                   <span className="otp-meta-box__value" data-testid="otp-expiry-countdown">

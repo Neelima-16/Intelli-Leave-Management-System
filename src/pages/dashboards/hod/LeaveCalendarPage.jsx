@@ -150,7 +150,7 @@ export function LeaveCalendarPage() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '14px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)', marginTop: 'var(--space-2)' }}>
             <span className="dash-status-pill dash-status-pill--approved">
               Approved / Forwarded Leave
             </span>

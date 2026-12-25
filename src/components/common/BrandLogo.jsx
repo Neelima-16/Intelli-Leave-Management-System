@@ -12,7 +12,7 @@ export function BrandLogo({ overHeroTop = false, showPortalTag = true, compact =
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: compact ? '10px' : '12px',
+        gap: compact ? 'var(--space-1)' : 'var(--space-2)',
         minWidth: 0,
       }}
     >
@@ -29,7 +29,7 @@ export function BrandLogo({ overHeroTop = false, showPortalTag = true, compact =
             borderRadius: 'var(--radius-sm)', cornerShape: 'var(--corner-curve)',
             flexShrink: 0,
             backgroundColor: 'rgba(255,255,255,0.92)',
-            padding: '2px',
+            padding: 0,
           }}
         />
       ) : (
@@ -97,7 +97,7 @@ export function BrandLogo({ overHeroTop = false, showPortalTag = true, compact =
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '10px',
+            gap: 'var(--space-1)',
             minWidth: 0,
           }}
         >

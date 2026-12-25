@@ -2,8 +2,8 @@
   background-color: var(--bg-secondary);
   border-top: 1px solid var(--border-color);
   color: var(--text-muted);
-  padding-top: 64px;
-  padding-bottom: 32px;
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-4);
   position: relative;
   overflow: hidden;
 }
@@ -11,12 +11,12 @@
 .site-footer__grid {
   display: grid;
   grid-template-columns: 1.8fr 1fr 1fr 1fr;
-  gap: 40px;
-  margin-bottom: 40px;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
 }
 
 .site-footer__tagline {
-  margin-top: 16px;
+  margin-top: var(--space-2);
   font-size: 0.9rem;
   line-height: 1.65;
   color: var(--text-muted);
@@ -26,9 +26,10 @@
 .site-footer__badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-  padding: 6px 12px;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding: 0 var(--space-2);
+  line-height: 2;
   border-radius: var(--radius-full);
   background-color: var(--accent-soft);
   border: 1px solid var(--border-color);
@@ -43,14 +44,14 @@
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--text-primary);
-  margin-bottom: 16px;
+  margin-bottom: var(--space-2);
 }
 
 .site-footer__list {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-1);
   font-size: 0.88rem;
 }
 
@@ -67,9 +68,9 @@
 .site-footer__contact-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  padding: 18px 24px;
-  margin-bottom: 32px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
   background-color: var(--card-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
@@ -79,7 +80,7 @@
 .site-footer__contact-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-1);
   font-size: 0.86rem;
   color: var(--text-secondary);
 }
@@ -99,20 +100,20 @@
 }
 
 .site-footer__bottom {
-  padding-top: 24px;
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-2);
   font-size: 0.82rem;
   color: var(--text-muted);
 }
 
 .site-footer__legal-links {
   display: flex;
-  gap: 18px;
+  gap: var(--space-2);
 }
 
 @media (max-width: 960px) {
@@ -128,6 +129,6 @@
 @media (max-width: 580px) {
   .site-footer__grid {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: var(--space-3);
   }
 }

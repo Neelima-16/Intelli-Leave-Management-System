@@ -189,7 +189,7 @@ export function CreateDirectoryUserModal({
       subtitle="Add a new faculty member or teaching staff account with immediate portal login credentials."
       size="md"
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
         {error && (
           <div className="dash-action-notice dash-action-notice--error" role="alert">
             <span>{error}</span>
@@ -368,7 +368,7 @@ export function CreateDirectoryUserModal({
               fontWeight: 600,
               display: 'flex',
               alignItems: 'center',
-              gap: '6px',
+              gap: 'var(--space-1)',
             }}
           >
             <ShieldCheck size={14} aria-hidden="true" />
@@ -376,7 +376,7 @@ export function CreateDirectoryUserModal({
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-1)', paddingTop: 'var(--space-1)' }}>
           <button
             type="button"
             className="dash-action-btn dash-action-btn--outline dash-action-btn--sm"
@@ -477,7 +477,7 @@ export function EditDirectoryPasswordModal({ member, onClose, onUpdated }) {
       subtitle={member ? `${member.email} · ${member.department}` : ''}
       size="sm"
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
         {error && (
           <div className="dash-action-notice dash-action-notice--error" role="alert">
             <span>{error}</span>
@@ -570,7 +570,7 @@ export function EditDirectoryPasswordModal({ member, onClose, onUpdated }) {
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-1)', paddingTop: 'var(--space-1)' }}>
           <button
             type="button"
             className="dash-action-btn dash-action-btn--outline dash-action-btn--sm"
@@ -752,10 +752,10 @@ export function DeleteDirectoryUserModal({
       }
     >
       {member && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           {error && (
             <div className="dash-action-notice dash-action-notice--error" role="alert">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                 <ShieldAlert size={15} aria-hidden="true" />
                 {error}
               </span>
@@ -763,8 +763,8 @@ export function DeleteDirectoryUserModal({
           )}
 
           <div className="dash-action-notice dash-action-notice--error">
-            <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 8 }}>
-              <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+            <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 'var(--space-1)' }}>
+              <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 0 }} aria-hidden="true" />
               <span>
                 This action permanently revokes login access for{' '}
                 <strong>{member.name}</strong> and removes them from the directory. Any pending
@@ -775,13 +775,13 @@ export function DeleteDirectoryUserModal({
 
           <div
             style={{
-              padding: '12px 14px',
+              padding: 'var(--space-2)',
               borderRadius: 'var(--radius-sm)', cornerShape: 'var(--corner-curve)',
               border: '1px solid var(--dash-border)',
               backgroundColor: 'var(--dash-surface-alt)',
               display: 'flex',
               flexDirection: 'column',
-              gap: '6px',
+              gap: 'var(--space-1)',
               fontSize: '0.82rem',
             }}
           >
@@ -791,7 +791,7 @@ export function DeleteDirectoryUserModal({
             <div>
               <strong>Employee ID:</strong> {member.employeeId || 'Not Assigned'}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
               <strong>Role:</strong>
               <span className={`dash-role-pill ${roleMeta.className}`}>
                 {roleMeta.label}

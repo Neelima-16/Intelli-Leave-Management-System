@@ -158,15 +158,15 @@ export function ExcelTimetableImport({
             border: '1px dashed var(--dash-border)',
             borderRadius: 'var(--radius-sm)', cornerShape: 'var(--corner-curve)',
             backgroundColor: 'var(--dash-surface-alt)',
-            padding: '16px 18px',
+            padding: 'var(--space-2)',
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '12px',
+            gap: 'var(--space-2)',
           }}
         >
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2)' }}>
             <label
               htmlFor="hod-excel-input"
               className="dash-action-btn dash-action-btn--navy dash-action-btn--sm"
@@ -187,8 +187,8 @@ export function ExcelTimetableImport({
             </span>
           </div>
 
-          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 600, color: 'var(--dash-text)', cursor: 'pointer' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', fontSize: '0.82rem', fontWeight: 600, color: 'var(--dash-text)', cursor: 'pointer' }}>
               <input
                 type="radio"
                 name="tt-import-mode"
@@ -197,7 +197,7 @@ export function ExcelTimetableImport({
               />
               Append to Existing
             </label>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', fontWeight: 600, color: 'var(--dash-text)', cursor: 'pointer' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', fontSize: '0.82rem', fontWeight: 600, color: 'var(--dash-text)', cursor: 'pointer' }}>
               <input
                 type="radio"
                 name="tt-import-mode"
@@ -313,7 +313,7 @@ export function ExcelTimetableImport({
               </label>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="dash-action-btn dash-action-btn--outline"

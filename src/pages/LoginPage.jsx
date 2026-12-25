@@ -33,7 +33,7 @@ export function LoginPage() {
           <ArrowLeft size={15} aria-hidden="true" />
           Back to Home
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
           <span className="login-page__env-tag">MIC College Institutional Access</span>
           <ThemeToggleButton className="auth-theme-toggle" />
         </div>

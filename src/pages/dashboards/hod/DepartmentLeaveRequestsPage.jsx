@@ -147,7 +147,7 @@ export function DepartmentLeaveRequestsPage() {
           </button>
         </div>
 
-        <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           <div className="faculty-form-grid">
             <div className="faculty-field">
               <label htmlFor="hod-req-search" className="faculty-field__label">
@@ -386,7 +386,7 @@ export function DepartmentLeaveRequestsPage() {
         {totalPages > 1 && (
           <div
             style={{
-              padding: '12px 18px',
+              padding: 'var(--space-2) var(--space-3)',
               borderTop: '1px solid #d7e3ef',
               display: 'flex',
               justifyContent: 'space-between',

@@ -119,7 +119,7 @@ export function ClEntitlementSummaryPanel({ app, leaveApplications }) {
         <span className="cl-entitlement-panel__sem">{semester.label}</span>
       </div>
 
-      <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
         <div className="cl-metric-strip">
           {metrics.map((metric) => (
             <div key={metric.label} className={`cl-metric-item ${metric.className || ''}`.trim()}>

@@ -233,10 +233,10 @@ export function AiAssistantPage() {
               border: '1px solid var(--dash-border)',
               borderRadius: 'var(--radius-sm)', cornerShape: 'var(--corner-curve)',
               backgroundColor: 'var(--dash-surface-alt)',
-              padding: '16px',
+              padding: 'var(--space-2)',
               display: 'flex',
               flexDirection: 'column',
-              gap: '12px',
+              gap: 'var(--space-2)',
               maxHeight: '420px',
               overflowY: 'auto',
             }}
@@ -249,7 +249,7 @@ export function AiAssistantPage() {
                 style={{
                   alignSelf: msg.sender === 'user' ? 'flex-end' : 'flex-start',
                   maxWidth: '88%',
-                  padding: '12px 15px',
+                  padding: 'var(--space-2)',
                   borderRadius: 'var(--radius-md)', cornerShape: 'var(--corner-curve)',
                   ...(msg.sender === 'user'
                     ? {}
@@ -288,7 +288,7 @@ export function AiAssistantPage() {
                 aria-label="Ask AI Assistant"
                 style={{
                   flex: 1,
-                  padding: '10px 12px',
+                  padding: 'var(--space-1) var(--space-2)',
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--dash-border)',
                   backgroundColor: 'var(--dash-surface)',

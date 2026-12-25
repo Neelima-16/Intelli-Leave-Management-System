@@ -5,7 +5,7 @@
     radial-gradient(circle at 18% 18%, rgba(201, 162, 39, 0.12) 0%, transparent 40%),
     radial-gradient(circle at 82% 80%, rgba(13, 148, 136, 0.16) 0%, transparent 42%),
     linear-gradient(155deg, #041022 0%, #0a2240 52%, #07172d 100%);
-  padding: 28px 20px 56px;
+  padding: var(--space-4) var(--space-3) var(--space-5);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -60,8 +60,8 @@ html.light .auth-theme-toggle {
 .login-page__back-link {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   border-radius: 9999px;
   border: 1px solid rgba(201, 162, 39, 0.35);
   background-color: rgba(10, 34, 64, 0.65);
@@ -95,7 +95,7 @@ html.light .auth-theme-toggle {
   border: 1px solid rgba(201, 162, 39, 0.45);
   border-radius: var(--radius-lg);
   corner-shape: var(--corner-curve);
-  padding: 36px 40px;
+  padding: var(--space-5);
   box-shadow: 0 24px 56px rgba(2, 8, 18, 0.55);
   color: #1e293b;
 }
@@ -105,8 +105,8 @@ html.light .auth-theme-toggle {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding-bottom: 22px;
-  margin-bottom: 24px;
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
   border-bottom: 1px solid rgba(201, 162, 39, 0.3);
 }
 
@@ -114,8 +114,8 @@ html.light .auth-theme-toggle {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
 .login-card__logo {
@@ -126,7 +126,7 @@ html.light .auth-theme-toggle {
   corner-shape: var(--corner-curve);
   background-color: #ffffff;
   border: 1px solid #e2d9c5;
-  padding: 3px;
+  padding: 0;
 }
 
 .login-card__college-stack {
@@ -165,7 +165,7 @@ html.light .auth-theme-toggle {
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: #9a7411;
-  margin-top: 2px;
+  margin-top: 0;
 }
 
 .login-card__heading {
@@ -174,7 +174,7 @@ html.light .auth-theme-toggle {
   font-weight: 700;
   color: #0a2540;
   text-align: center;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1);
 }
 
 .login-card__subtitle {
@@ -182,17 +182,17 @@ html.light .auth-theme-toggle {
   font-size: 0.9rem;
   color: #475569;
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: var(--space-3);
 }
 
 .login-card__security-note {
-  margin-top: 18px;
-  padding-top: 14px;
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
   border-top: 1px solid #e7dec8;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: var(--space-1);
   font-size: 0.76rem;
   color: #64748b;
   text-align: center;
@@ -200,14 +200,14 @@ html.light .auth-theme-toggle {
 
 @media (max-width: 560px) {
   .login-card {
-    padding: 26px 20px;
+    padding: var(--space-3) var(--space-2);
   }
 
   .login-page__topbar {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--space-1);
   }
 
   .login-page__env-tag {
@@ -221,11 +221,11 @@ html.light .auth-theme-toggle {
 
 @media (max-width: 420px) {
   .login-page {
-    padding: 18px 12px 40px;
+    padding: var(--space-3) var(--space-2) var(--space-5);
   }
 
   .login-card {
-    padding: 20px 14px;
+    padding: var(--space-2);
   }
 
   .login-card__app-sub {

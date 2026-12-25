@@ -46,8 +46,8 @@ export function AttachmentLink({ app, emptyText = null }) {
   };
 
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
         <FileText size={13} aria-hidden="true" />
         {fileName}
       </span>

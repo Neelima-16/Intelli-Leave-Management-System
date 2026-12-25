@@ -319,7 +319,7 @@ export function ApplyLeavePage() {
 
         <form
           className="dash-panel__body"
-          style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
+          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
           onSubmit={(e) => {
             e.preventDefault();
             handleCreate(true);
@@ -680,14 +680,14 @@ export function ApplyLeavePage() {
               style={{
                 border: '1px dashed var(--dash-border)',
                 borderRadius: 'var(--radius-sm)', cornerShape: 'var(--corner-curve)',
-                padding: '14px 16px',
+                padding: 'var(--space-2)',
                 backgroundColor: 'var(--dash-surface-alt)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '10px',
+                gap: 'var(--space-1)',
               }}
             >
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <label
                   htmlFor="supporting-doc"
                   className="dash-action-btn dash-action-btn--outline dash-action-btn--sm"
@@ -740,7 +740,7 @@ export function ApplyLeavePage() {
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '6px',
+                    gap: 'var(--space-1)',
                     fontSize: '0.8rem',
                     fontWeight: 600,
                     color: 'var(--dash-link)',
@@ -755,13 +755,13 @@ export function ApplyLeavePage() {
                 style={{
                   display: 'flex',
                   alignItems: 'flex-start',
-                  gap: '6px',
+                  gap: 'var(--space-1)',
                   fontSize: '0.75rem',
                   color: 'var(--dash-link)',
                   lineHeight: 1.45,
                 }}
               >
-                <Info size={13} style={{ flexShrink: 0, marginTop: '2px' }} aria-hidden="true" />
+                <Info size={13} style={{ flexShrink: 0, marginTop: 0 }} aria-hidden="true" />
                 <span>
                   Frontend demonstration only: files are previewed locally and are not uploaded or persisted.
                 </span>
@@ -780,8 +780,8 @@ export function ApplyLeavePage() {
               flexWrap: 'wrap',
               alignItems: 'center',
               justifyContent: 'flex-end',
-              gap: '10px',
-              paddingTop: '10px',
+              gap: 'var(--space-1)',
+              paddingTop: 'var(--space-2)',
               borderTop: '1px solid var(--dash-border)',
             }}
           >
