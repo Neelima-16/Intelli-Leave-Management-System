@@ -14,26 +14,45 @@ export class ApiError extends Error {
   }
 }
 
-export function getBackendConfig() {
-  const rawMode = String(import.meta.env.VITE_DATA_SOURCE || 'auto').trim().toLowerCase();
-  const rawBaseUrl = String(import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
-  const authStrategy = String(import.meta.env.VITE_AUTH_STRATEGY || 'hybrid')
+function parseOptionalBoolean(value) {
+  const normalized = String(value ?? '').trim().toLowerCase();
+  if (normalized === 'true') return true;
+  if (normalized === 'false') return false;
+  return null;
+}
+
+export function resolveBackendConfig(sourceEnv = import.meta.env) {
+  const env = sourceEnv || {};
+  const rawMode = String(env.VITE_DATA_SOURCE || 'auto').trim().toLowerCase();
+  const explicitMock =
+    parseOptionalBoolean(env.VITE_MOCK_MODE) ??
+    parseOptionalBoolean(env.mockmode) ??
+    parseOptionalBoolean(env.MOCK_MODE);
+  const rawBaseUrl = String(env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  const authStrategy = String(env.VITE_AUTH_STRATEGY || 'hybrid')
     .trim()
     .toLowerCase();
-  const realtimeTransport = String(import.meta.env.VITE_REALTIME_TRANSPORT || 'sse')
+  const realtimeTransport = String(env.VITE_REALTIME_TRANSPORT || 'sse')
     .trim()
     .toLowerCase();
-  const wsUrl = String(import.meta.env.VITE_WS_URL || '').trim();
-  const csrfCookieName = String(import.meta.env.VITE_CSRF_COOKIE_NAME || 'XSRF-TOKEN').trim();
-  const csrfHeaderName = String(import.meta.env.VITE_CSRF_HEADER_NAME || 'X-XSRF-TOKEN').trim();
-  const timeoutMs = Math.max(2000, Number(import.meta.env.VITE_REQUEST_TIMEOUT_MS) || 15000);
+  const wsUrl = String(env.VITE_WS_URL || '').trim();
+  const csrfCookieName = String(env.VITE_CSRF_COOKIE_NAME || 'XSRF-TOKEN').trim();
+  const csrfHeaderName = String(env.VITE_CSRF_HEADER_NAME || 'X-XSRF-TOKEN').trim();
+  const timeoutMs = Math.max(2000, Number(env.VITE_REQUEST_TIMEOUT_MS) || 15000);
 
   const isApiEnabled =
-    rawMode === 'api' || (rawMode !== 'mock' && Boolean(rawBaseUrl));
+    rawMode === 'mock'
+      ? false
+      : rawMode === 'api'
+      ? true
+      : explicitMock !== null
+      ? !explicitMock
+      : Boolean(rawBaseUrl);
   const apiBaseUrl = isApiEnabled ? rawBaseUrl || '/api/v1' : '';
 
   return {
     mode: isApiEnabled ? 'api' : 'mock',
+    mockMode: !isApiEnabled,
     isApiEnabled,
     apiBaseUrl,
     authStrategy,
@@ -43,6 +62,10 @@ export function getBackendConfig() {
     csrfHeaderName,
     timeoutMs,
   };
+}
+
+export function getBackendConfig() {
+  return resolveBackendConfig(import.meta.env);
 }
 
 function readCookie(name) {
@@ -220,7 +243,7 @@ export async function apiRequest(
 ) {
   const config = getBackendConfig();
   if (!config.isApiEnabled) {
-    throw new ApiError('Backend API mode is not enabled (`VITE_API_BASE_URL` unset).', {
+    throw new ApiError('Backend API mode is not enabled (set `mockmode=false` or `VITE_DATA_SOURCE=api`).', {
       status: 0,
       code: 'BACKEND_DISABLED',
     });

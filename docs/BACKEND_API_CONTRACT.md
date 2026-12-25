@@ -10,7 +10,8 @@ The frontend ships with a **dual-mode data adapter** (`src/services/*` + `src/ho
 
 | Variable | Standalone Demo Default | Connected Backend Mode |
 | :--- | :--- | :--- |
-| `VITE_DATA_SOURCE` | `auto` | `auto` or `api` |
+| `mockmode` | `true` (browser `localStorage`) | `false` (connects to `/api/v1`) |
+| `VITE_DATA_SOURCE` | `auto` | `auto` (respects `mockmode`) or `api` |
 | `VITE_API_BASE_URL` | *(empty)* → uses browser `localStorage` | `/api/v1` (via Vite proxy) or `http://localhost:8080/api/v1` |
 | `VITE_PROXY_TARGET` | `http://localhost:8080` | Your running backend port (`npm run dev` proxies `/api/*` automatically) |
 | `VITE_AUTH_STRATEGY` | `hybrid` | `hybrid` (Bearer + Cookie), `bearer`, or `cookie` |
@@ -20,7 +21,8 @@ The frontend ships with a **dual-mode data adapter** (`src/services/*` + `src/ho
 
 Copy `.env.example` to `.env.local` in the project root:
 ```bash
-VITE_DATA_SOURCE=api
+mockmode=false
+VITE_DATA_SOURCE=auto
 VITE_API_BASE_URL=/api/v1
 VITE_PROXY_TARGET=http://localhost:8080
 VITE_AUTH_STRATEGY=hybrid

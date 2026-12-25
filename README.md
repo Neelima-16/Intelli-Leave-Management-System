@@ -34,7 +34,7 @@ The **Intelli Leave Management System** separates responsibilities across three 
 - **Role-Based Authentication & Web Crypto OTP Reset (`/login`, `/forgot-password`, `/reset-password`):** Automatic role derivation strictly from matched user records (`MOCK_USERS` + persisted accounts), salted SHA-256 password overrides (with pure-JS fallback over non-HTTPS LAN origins), account creation/soft-delete sync, and browser `crypto.getRandomValues` 6-digit OTP reset flow.
 - **Semester Leave Quota Engines (`6-day CL` & `8-day SCL`):** Separate live entitlement trackers on Faculty Dashboard ([`SemesterLeaveBalancePanel.jsx`](./src/components/dashboard/SemesterLeaveBalancePanel.jsx)), Apply Leave ([`ApplyLeavePage.jsx`](./src/pages/dashboards/faculty/ApplyLeavePage.jsx)), and HOD/Principal application review ([`ClEntitlementSummaryPanel.jsx`](./src/components/dashboard/ClEntitlementSummaryPanel.jsx)).
 - **3-Tier Conflict-Free Cover & Timetable Coupling:** Semester-scoped schedule lookup (`5th Semester` vs. `6th Semester`) across `402` seeded CSE III-Year entries, ranked substitute recommendations, a strict **100% class-cover submission gate**, and dynamic SheetJS `.xlsx`/`.xls` import & template export.
-- **Dual-Mode Frontend Hooks (`auto` | `mock` | `api`):** Works out of the box in standalone browser demonstration mode (`localStorage` / `sessionStorage`) and switches cleanly to a REST + SSE/WebSocket backend via environment variables (`VITE_DATA_SOURCE`, `VITE_API_BASE_URL`, `VITE_PROXY_TARGET`).
+- **Dual-Mode Frontend Hooks (`mockmode=true|false` / `auto` | `mock` | `api`):** Works out of the box in standalone browser demonstration mode (`localStorage` / `sessionStorage`) and switches cleanly to a REST + SSE/WebSocket backend via environment variables (`mockmode=false`, `VITE_DATA_SOURCE`, `VITE_API_BASE_URL`, `VITE_PROXY_TARGET`).
 - **Accessible Design System & Motion:** Dual Dark (`#0F172A`/`#1E293B`) and Light themes with View Transitions ink-wipe toggle, flush-left collapsible persistent sidebar (Web Animations API glider), native top-layer `<dialog>` modals, and GPU-composited micro-interactions.
 
 ---
@@ -334,7 +334,8 @@ The frontend ships with a complete REST client, typed domain services, React hoo
 
 | Variable | Standalone Default | Connected Backend Value | Purpose |
 | :--- | :--- | :--- | :--- |
-| `VITE_DATA_SOURCE` | `auto` | `auto` or `api` | Switches between mock store (`mock`) and REST endpoints (`api`) |
+| `mockmode` | `true` | `false` | Primary mock/live toggle (`true` = local demo, `false` = backend `/api/v1`) |
+| `VITE_DATA_SOURCE` | `auto` | `auto` (with `mockmode=false`) or `api` | Switches between mock store (`mock`) and REST endpoints (`api`) |
 | `VITE_API_BASE_URL` | *(empty)* | `/api/v1` (or full URL) | Base URL for all `apiClient` requests |
 | `VITE_PROXY_TARGET` | `http://localhost:8080` | Backend origin | Target for Vite dev server `/api` proxy |
 | `VITE_AUTH_STRATEGY` | `hybrid` | `hybrid`, `bearer`, or `cookie` | Supports JWT Bearer refresh and/or HTTP-only cookies + CSRF |
@@ -356,7 +357,7 @@ The repository includes an Express 5 backend implementing all **39/39 OpenAPI ro
 ```bash
 # 1. Configure environment templates
 cp backend/.env.example backend/.env   # set DB_PROVIDER (postgres | mongodb), DATABASE_URL / MONGODB_URI, and openssl rand -hex 32 JWT secrets
-cp .env.example .env.local             # set VITE_DATA_SOURCE=api, VITE_API_BASE_URL=/api/v1
+cp .env.example .env.local             # set mockmode=false (or VITE_DATA_SOURCE=api, VITE_API_BASE_URL=/api/v1)
 
 # 2a. Install, migrate, and seed PostgreSQL (default DB_PROVIDER=postgres)
 npm --prefix backend install
@@ -419,7 +420,7 @@ See [`docs/BACKEND_API_CONTRACT.md`](./docs/BACKEND_API_CONTRACT.md), [`docs/DAT
 
 ## 13. Standalone Demo Boundaries
 
-When running without a backend (`VITE_DATA_SOURCE=auto` with empty `VITE_API_BASE_URL`):
+When running without a backend (`mockmode=true` or `VITE_DATA_SOURCE=auto` with empty `VITE_API_BASE_URL`):
 1. **Single-Browser Persistence:** Records in `localStorage`/`sessionStorage` stay scoped to that browser profile and do not sync across separate physical devices until connected to the backend API.
 2. **Client-Side Demonstration Auth:** `ProtectedRoute` and `MOCK_USERS` model role boundaries locally; live deployment should enable `VITE_DATA_SOURCE=api` with server-verified JWT/HTTP-only cookies and backend RBAC checks.
 3. **File Attachment Metadata:** In offline demo mode, `ApplyLeavePage` validates `.pdf`/`.jpg`/`.png` metadata locally; when backend API mode is active, attachments submit as `multipart/form-data`.
