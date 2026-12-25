@@ -61,6 +61,7 @@ export function useRealtimeEvents({
       if (config.realtimeTransport === 'ws' && config.wsUrl) {
         try {
           const token = getStoredAccessToken();
+          if (config.authStrategy !== 'cookie' && !token) return;
           const wsTarget = token
             ? `${config.wsUrl}${config.wsUrl.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
             : config.wsUrl;
@@ -96,8 +97,9 @@ export function useRealtimeEvents({
       try {
         const sseBase = `${config.apiBaseUrl}/events`;
         const token = getStoredAccessToken();
+        if (config.authStrategy !== 'cookie' && !token) return;
         const sseUrl =
-          token && config.authStrategy === 'bearer'
+          token && config.authStrategy !== 'cookie'
             ? `${sseBase}?token=${encodeURIComponent(token)}`
             : sseBase;
 
