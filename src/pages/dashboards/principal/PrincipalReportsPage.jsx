@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { DashboardShell } from '../../../components/dashboard/DashboardShell';
 import { buildPrincipalNavItems } from '../../../components/dashboard/principalNav';
+import { getBackendConfig } from '../../../services/apiClient';
 import { useAuth } from '../../../context/AuthContext';
 import { useLeaveManagement } from '../../../context/LeaveManagementContext';
 import { DEPARTMENTS, LEAVE_TYPES } from '../../../data/institutionalData';
@@ -141,7 +142,7 @@ export function PrincipalReportsPage() {
       id: 'pr-total',
       label: 'Total Institutional Applications',
       value: String(submittedApps.length),
-      note: 'Demonstration data',
+      note: getBackendConfig().isApiEnabled ? 'Live data' : 'Demonstration data',
       tone: 'navy',
     },
     {

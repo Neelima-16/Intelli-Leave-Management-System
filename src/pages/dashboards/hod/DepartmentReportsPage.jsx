@@ -4,6 +4,7 @@ import { DashboardShell } from '../../../components/dashboard/DashboardShell';
 import { buildHodNavItems } from '../../../components/dashboard/hodNav';
 import { useAuth } from '../../../context/AuthContext';
 import { useLeaveManagement } from '../../../context/LeaveManagementContext';
+import { getBackendConfig } from '../../../services/apiClient';
 import { LEAVE_TYPES } from '../../../data/institutionalData';
 import {
   escapeCsvCell,
@@ -122,7 +123,7 @@ export function DepartmentReportsPage() {
   });
 
   const stats = [
-    { id: 'hr-total', label: 'Total Leave Applications', value: String(deptApps.length), note: 'Demonstration data', tone: 'navy' },
+    { id: 'hr-total', label: 'Total Leave Applications', value: String(deptApps.length), note: getBackendConfig().isApiEnabled ? 'Live data' : 'Demonstration data', tone: 'navy' },
     { id: 'hr-approved', label: 'Forwarded / Approved', value: String(approvedOrForwardedCount), note: `Returned: ${returnedCount}`, tone: 'teal' },
     { id: 'hr-pending', label: 'Pending HOD Review', value: String(pendingCount), note: `Rejected: ${rejectedCount}`, tone: 'sky' },
     { id: 'hr-covers', label: 'Class-Cover Assignments', value: String(deptCovers.length), note: 'Confirmed peer substitutes', tone: 'slate' },

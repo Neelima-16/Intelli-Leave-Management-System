@@ -5,6 +5,7 @@ import { buildFacultyNavItems } from '../../../components/dashboard/facultyNav';
 import { useAuth } from '../../../context/AuthContext';
 import { useLeaveManagement } from '../../../context/LeaveManagementContext';
 import { useSupportActions } from '../../../hooks';
+import { getBackendConfig } from '../../../services/apiClient';
 import { formatLeaveDateRange } from '../../../utils/leaveHelpers';
 
 const PRESET_PROMPTS = [
@@ -17,6 +18,7 @@ const PRESET_PROMPTS = [
 export function AiAssistantPage() {
   const { user } = useAuth();
   const { askAssistant } = useSupportActions();
+  const isApiEnabled = getBackendConfig().isApiEnabled;
   const {
     leaveApplications,
     coverRequests,
@@ -34,10 +36,13 @@ export function AiAssistantPage() {
     {
       id: 'welcome',
       sender: 'assistant',
-      text: `Hello ${user?.name}. I am the Intelli Leave Demonstration Assistant (predefined local responses only — not connected to any external AI service). Choose one of the quick prompts below to inspect your leave status, available colleagues, approval steps, or a sample leave letter.`,
+      text: isApiEnabled
+        ? `Hello ${user?.name}. Ask me anything about your leave balances, application status, available colleagues, or approval SOP — replies are grounded in your live institutional records.`
+        : `Hello ${user?.name}. I am the Intelli Leave Demonstration Assistant (predefined local responses only — not connected to any external AI service). Choose one of the quick prompts below to inspect your leave status, available colleagues, approval steps, or a sample leave letter.`,
     },
   ]);
 
+  const [customPrompt, setCustomPrompt] = useState('');
   const [isResponding, setIsResponding] = useState(false);
   const timerRef = useRef(null);
 
@@ -170,17 +175,30 @@ export function AiAssistantPage() {
     }, 180);
   };
 
+  const handleCustomSubmit = async (e) => {
+    e.preventDefault();
+    const trimmed = customPrompt.trim();
+    if (!trimmed || isResponding) return;
+    setCustomPrompt('');
+    await handlePromptClick({ id: 'custom', label: trimmed });
+  };
+
   return (
     <DashboardShell
-      welcomeTitle="Demo AI Assistant"
-      welcomeSubtitle="Predefined local helper for checking leave status, colleague availability, approval rules, and sample leave letters."
+      welcomeTitle={isApiEnabled ? 'AI Assistant' : 'Demo AI Assistant'}
+      welcomeSubtitle={
+        isApiEnabled
+          ? 'Live institutional helper grounded in your leave balances, cover availability, and approval rules.'
+          : 'Predefined local helper for checking leave status, colleague availability, approval rules, and sample leave letters.'
+      }
       navItems={navItems}
     >
       <div className="dash-action-notice" role="note">
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           <Info size={16} aria-hidden="true" />
-          Demonstration Assistant Only: Uses predefined local responses and mock records. Not
-          connected to any external AI service.
+          {isApiEnabled
+            ? 'Connected to live institutional backend. Responses are grounded in your database records.'
+            : 'Demonstration Assistant Only: Uses predefined local responses and mock records. Not connected to any external AI service.'}
         </span>
       </div>
 
@@ -188,9 +206,11 @@ export function AiAssistantPage() {
         <div className="dash-panel__header">
           <h2 id="ai-assistant-heading" className="dash-panel__title">
             <Bot size={16} aria-hidden="true" />
-            Intelli Leave Demo Assistant
+            {isApiEnabled ? 'Intelli Leave Assistant' : 'Intelli Leave Demo Assistant'}
           </h2>
-          <span className="dash-panel__sub">4 predefined query templates</span>
+          <span className="dash-panel__sub">
+            {isApiEnabled ? 'Quick prompts + custom questions' : '4 predefined query templates'}
+          </span>
         </div>
 
         <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -254,18 +274,51 @@ export function AiAssistantPage() {
             )}
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              fontSize: '0.78rem',
-              color: 'var(--dash-muted)',
-            }}
-          >
-            <Send size={13} aria-hidden="true" />
-            Select any predefined prompt button above to generate an instant demonstration response.
-          </div>
+          {isApiEnabled ? (
+            <form
+              onSubmit={handleCustomSubmit}
+              style={{ display: 'flex', gap: '8px', alignItems: 'center' }}
+            >
+              <input
+                type="text"
+                value={customPrompt}
+                onChange={(e) => setCustomPrompt(e.target.value)}
+                placeholder="Ask about your leave balance, cover options, or approval SOP..."
+                disabled={isResponding}
+                aria-label="Ask AI Assistant"
+                style={{
+                  flex: 1,
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--dash-border)',
+                  backgroundColor: 'var(--dash-surface)',
+                  color: 'var(--dash-text)',
+                  fontSize: '0.88rem',
+                }}
+              />
+              <button
+                type="submit"
+                className="dash-action-btn dash-action-btn--teal dash-action-btn--sm"
+                disabled={isResponding || !customPrompt.trim()}
+              >
+                <Send size={13} aria-hidden="true" />
+                Send
+              </button>
+            </form>
+          ) : (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '0.78rem',
+                color: 'var(--dash-muted)',
+              }}
+            >
+              <Send size={13} aria-hidden="true" />
+              Select any predefined prompt button above to generate an instant demonstration response.
+            </div>
+          )}
         </div>
       </section>
     </DashboardShell>

@@ -4,6 +4,7 @@ import { DashboardShell } from '../../../components/dashboard/DashboardShell';
 import { buildFacultyNavItems } from '../../../components/dashboard/facultyNav';
 import { useAuth } from '../../../context/AuthContext';
 import { useLeaveManagement } from '../../../context/LeaveManagementContext';
+import { getBackendConfig } from '../../../services/apiClient';
 import {
   escapeCsvCell,
   formatLeaveDateRange,
@@ -47,7 +48,7 @@ export function ReportsPage() {
   const navItems = buildFacultyNavItems({ pendingIncomingCount, unreadNotifications });
 
   const stats = [
-    { id: 'r-total', label: 'Total Applications', value: String(myApps.length), note: 'Demonstration data', tone: 'navy' },
+    { id: 'r-total', label: 'Total Applications', value: String(myApps.length), note: getBackendConfig().isApiEnabled ? 'Live data' : 'Demonstration data', tone: 'navy' },
     { id: 'r-approved', label: 'Approved Leaves', value: String(approvedCount), note: 'Final sanction granted', tone: 'teal' },
     { id: 'r-pending', label: 'Pending / Draft', value: String(pendingCount), note: 'In progress', tone: 'sky' },
     { id: 'r-covers', label: 'Confirmed Class Covers', value: String(myCoverAssignments.length), note: `Rejected leaves: ${rejectedCount}`, tone: 'slate' },
