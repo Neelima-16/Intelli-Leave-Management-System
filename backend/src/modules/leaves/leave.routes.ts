@@ -16,6 +16,7 @@ import {
   calculateFacultySclSummary,
   calculateLeaveDurationDays,
   extractAffectedSlots,
+  findOverlappingActiveLeave,
   isApprovedStatus,
   isCancelledOrWithdrawnStatus,
   isRejectedStatus,
@@ -227,10 +228,32 @@ leaveRouter.post(
       }
 
       const semester = resolveSemesterForDate(body.leaveDate);
+      const endSemester = resolveSemesterForDate(effectiveEnd);
+      if (semester.id !== endSemester.id) {
+        throw new AppError(
+          400,
+          'CROSS_SEMESTER_RANGE',
+          `Leave date range cannot span across two semesters (${semester.label} and ${endSemester.label}).`
+        );
+      }
+
       const [existingLeaves, deptTimetables] = await Promise.all([
         prisma.leaveApplication.findMany({ where: { facultyId: caller.employeeId } }),
         prisma.timetableEntry.findMany({ where: { department: caller.department } }),
       ]);
+
+      const overlapping = findOverlappingActiveLeave({
+        leaveApplications: existingLeaves,
+        leaveDate: body.leaveDate,
+        leaveEndDate: effectiveEnd,
+      });
+      if (overlapping) {
+        throw new AppError(
+          409,
+          'OVERLAPPING_LEAVE',
+          `Overlaps existing ${overlapping.approvalStatus} leave application (${overlapping.id}).`
+        );
+      }
 
       const category = validateAndBuildCategoryMetadata({
         facultyId: caller.employeeId,
@@ -382,10 +405,33 @@ leaveRouter.patch(
       }
 
       const semester = resolveSemesterForDate(leaveDate);
+      const endSemester = resolveSemesterForDate(leaveEndDate);
+      if (semester.id !== endSemester.id) {
+        throw new AppError(
+          400,
+          'CROSS_SEMESTER_RANGE',
+          `Leave date range cannot span across two semesters (${semester.label} and ${endSemester.label}).`
+        );
+      }
+
       const [otherLeaves, deptTimetables] = await Promise.all([
         prisma.leaveApplication.findMany({ where: { facultyId: caller.employeeId } }),
         prisma.timetableEntry.findMany({ where: { department: existing.department } }),
       ]);
+
+      const overlapping = findOverlappingActiveLeave({
+        leaveApplications: otherLeaves,
+        leaveDate,
+        leaveEndDate,
+        excludeAppId: existing.id,
+      });
+      if (overlapping) {
+        throw new AppError(
+          409,
+          'OVERLAPPING_LEAVE',
+          `Overlaps existing ${overlapping.approvalStatus} leave application (${overlapping.id}).`
+        );
+      }
 
       const category = validateAndBuildCategoryMetadata({
         facultyId: caller.employeeId,
@@ -749,6 +795,16 @@ leaveRouter.post(
 
       const leaveId = String(req.params.leaveApplicationId);
       const { decision, remarks } = hodReviewSchema.parse(req.body);
+      if (
+        (decision === 'Rejected' || decision === 'Returned for Modification') &&
+        !remarks.trim()
+      ) {
+        throw new AppError(
+          400,
+          'REMARKS_REQUIRED',
+          'Comments are required when returning or rejecting a leave application.'
+        );
+      }
 
       const existing = await prisma.leaveApplication.findUnique({ where: { id: leaveId } });
       if (!existing) {
@@ -883,6 +939,16 @@ leaveRouter.post(
       const caller = req.user!;
       const leaveId = String(req.params.leaveApplicationId);
       const { decision, remarks } = principalReviewSchema.parse(req.body);
+      if (
+        (decision === 'Rejected by Principal' || decision === 'Returned for Modification') &&
+        !remarks.trim()
+      ) {
+        throw new AppError(
+          400,
+          'REMARKS_REQUIRED',
+          'Remarks are required when returning or rejecting a leave application.'
+        );
+      }
 
       const existing = await prisma.leaveApplication.findUnique({ where: { id: leaveId } });
       if (!existing) {

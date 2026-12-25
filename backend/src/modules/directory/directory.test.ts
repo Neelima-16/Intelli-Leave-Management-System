@@ -233,10 +233,35 @@ describe('Directory CRUD routes', () => {
       .send({ identifier: createdEmpId, password: 'Updated@2027' });
     expect(newLogin.status).toBe(200);
 
+    // Ensure pending cover requests targeting soft-deleted substitute are declined automatically
+    const pendingCover = await prisma.coverRequest.create({
+      data: {
+        id: 'TEST-CR-DEL-SUB',
+        leaveApplicationId: 'LV-2026-044',
+        classSlotId: 'LV-2026-044::2026-12-16-P1-09:00-CSEIII-B',
+        leaveDate: '2026-12-16',
+        period: 1,
+        startTime: '09:00',
+        endTime: '10:00',
+        className: 'CSE III-B',
+        subject: 'OS',
+        department: 'Computer Science and Engineering',
+        requesterId: '2159',
+        requesterName: 'Ms. Ch. Sai Sirisha',
+        substituteId: createdEmpId,
+        substituteName: 'Dr. Test Faculty',
+        status: 'Pending',
+      },
+    });
+
     const delRes = await request(app)
       .delete(`/api/v1/directory/${createdEmpId}`)
       .set('Authorization', `Bearer ${hodToken}`);
     expect(delRes.status).toBe(200);
+
+    const updatedCr = await prisma.coverRequest.findUnique({ where: { id: pendingCover.id } });
+    expect(updatedCr?.status).toBe('Declined');
+    await prisma.coverRequest.deleteMany({ where: { id: pendingCover.id } });
 
     const listDefault = await request(app)
       .get('/api/v1/directory')

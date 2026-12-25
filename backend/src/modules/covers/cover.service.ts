@@ -1,5 +1,5 @@
 import { prisma } from '../../lib/prisma.js';
-import { getWeekdayName } from '../leaves/leave.helpers.js';
+import { getWeekdayName, isApprovedStatus } from '../leaves/leave.helpers.js';
 import {
   inferYearAndSemester,
   normalizeSubjectKey,
@@ -25,14 +25,30 @@ export async function findSubstituteConflicts(opts: {
   const conflicts: string[] = [];
   const weekday = getWeekdayName(opts.leaveDate);
 
-  const [slots, covers] = await Promise.all([
+  const [slots, covers, approvedLeaves] = await Promise.all([
     prisma.timetableEntry.findMany({
       where: { employeeId: opts.substituteId, day: weekday },
     }),
     prisma.coverAssignment.findMany({
       where: { substituteId: opts.substituteId, leaveDate: opts.leaveDate },
     }),
+    prisma.leaveApplication.findMany({
+      where: { facultyId: opts.substituteId },
+      select: { id: true, leaveDate: true, leaveEndDate: true, approvalStatus: true },
+    }),
   ]);
+
+  const onApprovedLeave = approvedLeaves.find((app) => {
+    if (opts.excludeLeaveApplicationId && app.id === opts.excludeLeaveApplicationId) return false;
+    if (!isApprovedStatus(app.approvalStatus)) return false;
+    const end = app.leaveEndDate || app.leaveDate;
+    return opts.leaveDate >= app.leaveDate && opts.leaveDate <= end;
+  });
+  if (onApprovedLeave) {
+    conflicts.push(
+      `Substitute is on approved leave (${onApprovedLeave.id}) on ${opts.leaveDate}.`
+    );
+  }
 
   for (const tt of slots) {
     if (opts.semester) {
@@ -79,7 +95,7 @@ export async function getSubstituteRecommendations(opts: {
       ? inferYearAndSemester(opts.section || '', { semester: opts.semester }).semester
       : null;
 
-  const [directory, timetables, covers] = await Promise.all([
+  const [directory, timetables, covers, leaves] = await Promise.all([
     prisma.facultyDirectory.findMany({
       where: {
         department: opts.department,
@@ -93,6 +109,10 @@ export async function getSubstituteRecommendations(opts: {
     }),
     prisma.coverAssignment.findMany({
       where: { leaveDate: opts.leaveDate },
+    }),
+    prisma.leaveApplication.findMany({
+      where: { department: opts.department },
+      select: { facultyId: true, leaveDate: true, leaveEndDate: true, approvalStatus: true },
     }),
   ]);
 
@@ -130,6 +150,13 @@ export async function getSubstituteRecommendations(opts: {
         timesOverlap(opts.startTime, opts.endTime, c.startTime, c.endTime)
     );
     if (hasCoverClash) continue;
+
+    const onApprovedLeave = leaves.some((app) => {
+      if (app.facultyId !== empId || !isApprovedStatus(app.approvalStatus)) return false;
+      const end = app.leaveEndDate || app.leaveDate;
+      return opts.leaveDate >= app.leaveDate && opts.leaveDate <= end;
+    });
+    if (onApprovedLeave) continue;
 
     const sections = Array.isArray(person.assignedSections)
       ? (person.assignedSections as string[]).map((s) => s.toLowerCase())

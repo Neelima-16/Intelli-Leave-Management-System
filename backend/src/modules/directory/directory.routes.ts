@@ -576,11 +576,18 @@ directoryRouter.delete(
       assertManageScope(caller, member.department, member.role);
 
       const now = new Date();
+      const targetEmpId = (member.employeeId || linkedUser?.employeeId || '').trim();
       await prisma.$transaction(async (tx) => {
         await tx.facultyDirectory.update({
           where: { id: member.id },
           data: { deletedAt: now, accountStatus: 'Inactive' },
         });
+        if (targetEmpId) {
+          await tx.coverRequest.updateMany({
+            where: { substituteId: targetEmpId, status: 'Pending' },
+            data: { status: 'Declined', respondedAt: now },
+          });
+        }
         if (linkedUser) {
           await tx.user.update({
             where: { id: linkedUser.id },
