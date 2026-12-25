@@ -365,7 +365,7 @@ export function PrincipalReportsPage() {
                   <td>{f.pending}</td>
                   <td>{f.rejected}</td>
                   <td>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                       <CalendarCheck2 size={13} aria-hidden="true" />
                       {f.coversTaken}
                     </span>

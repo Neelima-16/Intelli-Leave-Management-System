@@ -14,7 +14,7 @@
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   overflow: hidden;
-  padding: 20px 12px;
+  padding: var(--space-3) var(--space-2);
 }
 
 .timeline-node {
@@ -38,7 +38,7 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   corner-shape: var(--corner-curve);
-  padding: 24px 24px 22px;
+  padding: var(--space-3);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
@@ -82,15 +82,15 @@ html.dark .workflow-depth-card--center {
 .workflow-depth-card__top {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
   position: relative;
 }
 
 .timeline-card__actor {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--accent);
@@ -101,7 +101,7 @@ html.dark .workflow-depth-card--center {
   font-weight: 700;
   letter-spacing: -0.015em;
   color: var(--text-primary);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-1);
 }
 
 .timeline-card__desc {
@@ -115,14 +115,14 @@ html.dark .workflow-depth-card--center {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--space-2);
 }
 
 .workflow-depth-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-full);
   border: 1px solid var(--border-color);
   background-color: var(--card-bg);
@@ -141,14 +141,14 @@ html.dark .workflow-depth-card--center {
 .workflow-depth-dots {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .workflow-depth-dot {
   position: relative;
   min-width: 34px;
   height: 30px;
-  padding: 5px 10px;
+  padding: 0 var(--space-1);
   border-radius: var(--radius-full);
   border: 1px solid var(--border-color);
   background: var(--card-surface);
@@ -179,8 +179,8 @@ html.dark .workflow-depth-card--center {
 /* Bottom Compact Sequence Summary Strip */
 .workflow-summary-strip {
   max-width: 980px;
-  margin: 28px auto 0;
-  padding: 14px 20px;
+  margin: var(--space-4) auto 0;
+  padding: var(--space-2) var(--space-3);
   background-color: var(--card-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -189,7 +189,7 @@ html.dark .workflow-depth-card--center {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-1);
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -201,7 +201,8 @@ html.dark .workflow-depth-card--center {
   color: var(--text-muted);
   font-weight: 700;
   font-size: 0.84rem;
-  padding: 4px 10px;
+  padding: 0 var(--space-1);
+  line-height: 1.8;
   border-radius: var(--radius-full);
   cursor: pointer;
   transition: background-color var(--transition-base), color var(--transition-base);

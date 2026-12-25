@@ -66,7 +66,7 @@ export function LoginForm({ onSubmit, externalCredential }) {
           role="alert"
           aria-live="assertive"
         >
-          <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
+          <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 0 }} aria-hidden="true" />
           <span>{authError}</span>
         </div>
       )}

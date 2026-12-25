@@ -346,9 +346,9 @@ export function PrincipalDashboard() {
             </h2>
             <span className="dash-panel__sub">Institutional volume</span>
           </div>
-          <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {monthlyTrends.map((row) => (
-              <div key={row.month} style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              <div key={row.month} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
                 <div
                   style={{
                     display: 'flex',

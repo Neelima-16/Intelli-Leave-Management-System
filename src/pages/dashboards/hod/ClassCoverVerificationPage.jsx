@@ -131,7 +131,7 @@ export function ClassCoverVerificationPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
                   <span
                     className={`dash-status-pill dash-status-pill--${
                       integrity.isValid ? 'approved' : 'rejected'
@@ -153,7 +153,7 @@ export function ClassCoverVerificationPage() {
                 </div>
               </div>
 
-              <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                 {integrity.isValid ? (
                   <div
                     style={{

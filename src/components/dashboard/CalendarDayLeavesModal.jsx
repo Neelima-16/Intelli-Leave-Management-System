@@ -61,7 +61,7 @@ export function CalendarDayLeavesModal({
         </div>
       ) : (
         <>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
             <AvatarFanOut
               people={leaves.map((lv) => ({
                 id: lv.id,
@@ -88,7 +88,7 @@ export function CalendarDayLeavesModal({
             const coverProg = getLeaveCoverProgress ? getLeaveCoverProgress(lv.id) : null;
             return (
               <li key={`${lv.id}-${lv.facultyId || ''}-${idx}`} className="dash-list__item">
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', minWidth: 0 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <span className="dash-list__title" style={{ marginBottom: 0 }}>
                       {lv.facultyName}

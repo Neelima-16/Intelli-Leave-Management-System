@@ -179,7 +179,7 @@ export function ContactSection() {
               )}
 
               {submitPhase === 'sent' && (
-                <div className="contact-preview-alert" role="status" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div className="contact-preview-alert" role="status" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                   <AnimatedCheckmark size={22} color="#10b981" />
                   <span>Inquiry confirmation recorded cleanly.</span>
                 </div>

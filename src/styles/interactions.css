@@ -268,12 +268,12 @@ html.dark .ui-btn--success {
 .ui-skeleton-card {
   border-radius: var(--radius-md);
   corner-shape: var(--corner-curve);
-  padding: 14px 16px;
+  padding: var(--space-2);
   border: 1px solid var(--dash-border);
   background-color: var(--dash-surface);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-1);
   max-width: 78%;
 }
 
@@ -288,12 +288,12 @@ html.dark .ui-btn--success {
   min-height: 100dvh;
   display: grid;
   align-content: start;
-  padding: clamp(16px, 4vw, 48px);
+  padding: clamp(16px, 4vw, 40px);
 }
 
 .route-loading__layout {
   display: flex;
-  gap: 28px;
+  gap: var(--space-3);
   width: 100%;
   max-width: 1440px;
   margin-inline: auto;
@@ -312,17 +312,17 @@ html.dark .ui-btn--success {
 .route-loading__block {
   display: grid;
   align-content: start;
-  gap: 14px;
+  gap: var(--space-2);
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   corner-shape: var(--corner-curve);
-  padding: clamp(14px, 3vw, 28px);
+  padding: clamp(16px, 3vw, 24px);
 }
 
 .route-loading__nav {
   width: 240px;
-  gap: 32px;
+  gap: var(--space-4);
 }
 
 .route-loading__body {
@@ -338,8 +338,8 @@ html.dark .ui-btn--success {
 .route-loading__grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 14px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .route-loading__block .ui-skeleton-line:last-child {
@@ -380,7 +380,7 @@ html.dark .forgot-card {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   transition:
     background var(--transition-base),
     border-color var(--transition-base),
@@ -427,8 +427,9 @@ html.dark .forgot-card {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+  line-height: 1.8;
   border-radius: 9999px;
   border: 1px solid rgba(56, 189, 248, 0.28);
   background: linear-gradient(135deg, rgba(10, 65, 116, 0.06) 0%, rgba(14, 165, 233, 0.1) 100%);
@@ -445,7 +446,7 @@ html.dark .forgot-card {
 }
 
 .ui-liquid-copy--compact {
-  padding: 2px 7px;
+  padding: 0 var(--space-1);
   font-size: 0.71rem;
 }
 
@@ -482,8 +483,9 @@ html.dark .ui-liquid-copy:hover {
 .ui-search-bud {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 11px;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  line-height: 1.9;
   border-radius: 9999px;
   font-size: 0.73rem;
   font-weight: 700;
@@ -532,7 +534,7 @@ html.dark .ui-search-bud {
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-1);
 }
 
 .ui-hold-delete-btn--armed {
@@ -674,7 +676,7 @@ html.dark .ui-search-bud {
 .ui-avatar-fan {
   display: inline-flex;
   align-items: center;
-  padding: 2px 4px;
+  padding: 0;
   cursor: pointer;
 }
 
@@ -701,7 +703,7 @@ html.dark .ui-search-bud {
 }
 
 .ui-avatar-fan__item + .ui-avatar-fan__item {
-  margin-left: -7px;
+  margin-left: -8px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -788,7 +790,8 @@ html.dark .ui-avatar-fan__item--intern {
 }
 
 .ui-toast-stack__pill {
-  padding: 4px 10px;
+  padding: 0 var(--space-2);
+  line-height: 1.9;
   border-radius: 9999px;
   border: 1px solid var(--border-color);
   background: var(--card-bg);
@@ -797,7 +800,7 @@ html.dark .ui-avatar-fan__item--intern {
   font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   cursor: pointer;
 }
 
@@ -812,8 +815,8 @@ html.dark .ui-avatar-fan__item--intern {
   width: 100%;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px 13px;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-md);
   corner-shape: var(--corner-curve);
   background: #ffffff;
@@ -893,8 +896,8 @@ html.dark .ui-toast-item {
 .ui-toast-item__msg {
   font-size: 0.75rem;
   color: #475569;
-  margin-top: 2px;
-  line-height: 1.4;
+  margin-top: 0;
+  line-height: 1.45;
 }
 
 html.dark .ui-toast-item__msg {
@@ -905,7 +908,12 @@ html.dark .ui-toast-item__msg {
   border: none;
   background: transparent;
   color: #64748b;
-  padding: 2px;
+  padding: 0;
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: var(--radius-xs);
   corner-shape: var(--corner-curve);
   cursor: pointer;
@@ -949,9 +957,9 @@ html.dark .ui-toast-item__msg {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-1);
   cursor: pointer;
-  padding-inline: 12px;
+  padding-inline: var(--space-2);
 }
 
 .ui-swipe-row__action--emerald {
@@ -1008,15 +1016,15 @@ html.dark .ui-toast-item__msg {
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .ui-drag-card {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-md);
   corner-shape: var(--corner-curve);
   border: 1px solid var(--dash-border);
@@ -1049,7 +1057,9 @@ html.dark .ui-drag-card {
   background: transparent;
   color: var(--dash-muted);
   cursor: grab;
-  padding: 4px;
+  padding: 0;
+  min-width: 24px;
+  min-height: 24px;
   border-radius: var(--radius-xs);
   corner-shape: var(--corner-curve);
   display: inline-flex;
@@ -1086,18 +1096,18 @@ html.dark .ui-drag-card {
 .ui-drag-card__meta {
   font-size: 0.75rem;
   color: var(--dash-muted);
-  margin-top: 2px;
+  margin-top: 0;
 }
 
 .ui-drag-card__actions {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-1);
 }
 
 .ui-drag-card__kbd {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .ui-drag-card__arrow {
@@ -1124,8 +1134,8 @@ html.dark .ui-drag-card {
   .ui-drag-card {
     display: grid;
     grid-template-columns: auto 1fr auto;
-    gap: 10px 6px;
-    padding: 12px;
+    gap: var(--space-1);
+    padding: var(--space-2);
   }
 
   .ui-drag-card__body {
@@ -1136,7 +1146,7 @@ html.dark .ui-drag-card {
   }
 
   .ui-drag-card__meta {
-    margin-top: 5px;
+    margin-top: var(--space-1);
     font-size: 0.8rem;
   }
 
@@ -1197,8 +1207,8 @@ tr.ui-row-collapsing td {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border-top: 1px solid var(--dash-border);
   font-size: 0.82rem;
   color: var(--dash-muted);

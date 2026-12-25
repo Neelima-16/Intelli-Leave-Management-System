@@ -70,7 +70,7 @@ export function AboutSection() {
         <div className="role-directory" aria-label="Institutional role portals">
           <div className="role-directory__head">
             <h3 className="role-directory__heading">Institutional Role Architecture</h3>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
               <AvatarFanOut
                 people={GOVERNANCE_CHAIN_AVATARS}
                 label="Institutional Governance Chain"

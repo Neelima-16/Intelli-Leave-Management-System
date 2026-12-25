@@ -260,7 +260,7 @@ export function ClassCoverPage() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)', alignItems: 'center' }}>
               <label htmlFor="select-leave-app" className="faculty-field__label">
                 Switch Application:
               </label>
@@ -310,7 +310,7 @@ export function ClassCoverPage() {
                   </h2>
                   <span className="dash-panel__sub">Update details and resubmit cleanly</span>
                 </div>
-                <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                   {selectedApp.principalRemarks && (
                     <div className="dash-action-notice">
                       <span>
@@ -443,7 +443,7 @@ export function ClassCoverPage() {
                   </span>
               </div>
 
-              <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                 <div className="dash-kpi-grid">
                   <div className="dash-kpi-card">
                     <div className="dash-kpi-card__label">Faculty Applicant</div>
@@ -482,7 +482,7 @@ export function ClassCoverPage() {
                       {selectedApp.reason}
                     </div>
                     {selectedApp.supportingDocName && (
-                      <div className="dash-kpi-card__note" style={{ marginTop: '6px' }}>
+                      <div className="dash-kpi-card__note" style={{ marginTop: 'var(--space-1)' }}>
                         <AttachmentLink app={selectedApp} />
                       </div>
                     )}
@@ -522,7 +522,7 @@ export function ClassCoverPage() {
                   </table>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     className="dash-action-btn dash-action-btn--outline"
@@ -614,7 +614,7 @@ export function ClassCoverPage() {
                             style={{
                               display: 'flex',
                               alignItems: 'center',
-                              gap: '10px',
+                              gap: 'var(--space-1)',
                               color: 'var(--dash-teal-text)',
                               fontWeight: 600,
                               fontSize: '0.9rem',
@@ -633,7 +633,7 @@ export function ClassCoverPage() {
                               flexWrap: 'wrap',
                               alignItems: 'center',
                               justifyContent: 'space-between',
-                              gap: '12px',
+                              gap: 'var(--space-2)',
                             }}
                           >
                             <div style={{ fontSize: '0.88rem', color: 'var(--dash-link)', fontWeight: 600 }}>
@@ -920,7 +920,7 @@ export function ClassCoverPage() {
                             : `All ${progress.total} affected classes have accepted replacements. Ready for final review.`}
                         </span>
                       ) : (
-                        <span style={{ color: 'var(--dash-rose-text)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <span style={{ color: 'var(--dash-rose-text)', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                           <AlertTriangle size={16} aria-hidden="true" />
                           Submission Locked: {progress.accepted} of {progress.total} classes accepted.
                         </span>

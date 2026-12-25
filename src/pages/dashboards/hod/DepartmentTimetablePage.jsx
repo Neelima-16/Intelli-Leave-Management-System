@@ -604,7 +604,7 @@ export function DepartmentTimetablePage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-1)' }}>
                   <button
                     type="button"
                     className="dash-action-btn dash-action-btn--outline"
@@ -653,7 +653,7 @@ export function DepartmentTimetablePage() {
               </div>
             </div>
 
-            <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               <div className="faculty-form-grid">
                 <div className="faculty-field">
                   <label htmlFor="tt-search" className="faculty-field__label">
@@ -824,7 +824,7 @@ export function DepartmentTimetablePage() {
                           <CollapseTd>{entry.subject}</CollapseTd>
                           <CollapseTd>{entry.room || 'LH-101'}</CollapseTd>
                           <CollapseTd>
-                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
                               <button
                                 type="button"
                                 className="dash-action-btn dash-action-btn--amber dash-action-btn--sm"
@@ -909,7 +909,7 @@ export function DepartmentTimetablePage() {
                                 {entry.room || 'LH-101'}
                               </div>
                             </div>
-                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
                               <button
                                 type="button"
                                 className="dash-action-btn dash-action-btn--amber dash-action-btn--sm"
@@ -976,10 +976,10 @@ export function DepartmentTimetablePage() {
         }
       >
         {pendingDeleteEntry && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             <div className="dash-action-notice dash-action-notice--error">
-              <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: '8px' }}>
-                <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+              <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 'var(--space-1)' }}>
+                <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 0 }} aria-hidden="true" />
                 <span>
                   This removes the scheduled class slot from the department timetable and future
                   Class Cover conflict checks.
@@ -989,13 +989,13 @@ export function DepartmentTimetablePage() {
 
             <div
               style={{
-                padding: '12px 14px',
+                padding: 'var(--space-2)',
                 borderRadius: 'var(--radius-sm)', cornerShape: 'var(--corner-curve)',
                 border: '1px solid var(--dash-border)',
                 backgroundColor: 'var(--dash-surface-alt)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '6px',
+                gap: 'var(--space-1)',
                 fontSize: '0.84rem',
               }}
             >

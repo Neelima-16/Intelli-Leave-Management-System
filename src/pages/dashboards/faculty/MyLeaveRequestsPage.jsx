@@ -206,14 +206,14 @@ export function MyLeaveRequestsPage() {
                           {app.leaveType}
                         </span>
                         {app.clEntitlementSnapshot?.excessSalaryDeductionDays > 0 && (
-                          <div style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--dash-rose-text)', marginTop: '3px' }}>
+                          <div style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--dash-rose-text)', marginTop: 0 }}>
                             {app.clEntitlementSnapshot.coveredClDays}d CL +{' '}
                             {app.clEntitlementSnapshot.excessSalaryDeductionDays}d Excess
                           </div>
                         )}
                         {app.leaveType === 'Leave with Salary Deduction' &&
                           app.salaryDeductionAcknowledged && (
-                            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--dash-rose-text)', marginTop: '3px' }}>
+                            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--dash-rose-text)', marginTop: 0 }}>
                               Salary Deduction Acknowledged
                             </div>
                           )}
@@ -236,7 +236,7 @@ export function MyLeaveRequestsPage() {
                         >
                           {app.approvalStatus}
                         </span>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--dash-muted)', marginTop: '3px' }}>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--dash-muted)', marginTop: 0 }}>
                           {getApprovalStageLabel(app)}
                         </div>
                       </td>
@@ -333,7 +333,7 @@ export function MyLeaveRequestsPage() {
                 color: 'var(--dash-text)',
                 display: 'flex',
                 flexWrap: 'wrap',
-                gap: '12px',
+                gap: 'var(--space-2)',
                 alignItems: 'center',
               }}
             >
@@ -421,14 +421,14 @@ export function MyLeaveRequestsPage() {
                   color: 'var(--dash-text)',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '7px',
+                  gap: 'var(--space-1)',
                 }}
               >
                 <Calendar size={15} aria-hidden="true" />
                 Affected Classes &amp; Cover Status
               </h3>
               {activeProgress?.slots.length === 0 ? (
-                <div className="faculty-empty" style={{ padding: '14px' }}>
+                <div className="faculty-empty" style={{ padding: 'var(--space-2)' }}>
                   No scheduled timetable classes were affected for this leave period.
                 </div>
               ) : (
@@ -476,14 +476,14 @@ export function MyLeaveRequestsPage() {
                   color: 'var(--dash-text)',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '7px',
+                  gap: 'var(--space-1)',
                 }}
               >
                 <History size={15} aria-hidden="true" />
                 Approval &amp; Action Timeline
               </h3>
               {activeHistory.length === 0 ? (
-                <div className="faculty-empty" style={{ padding: '14px' }}>
+                <div className="faculty-empty" style={{ padding: 'var(--space-2)' }}>
                   No timeline events recorded yet.
                 </div>
               ) : (
@@ -564,10 +564,10 @@ export function MyLeaveRequestsPage() {
         }
       >
         {pendingWithdrawApp && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             <div className="dash-action-notice dash-action-notice--error">
-              <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: '8px' }}>
-                <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+              <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 'var(--space-1)' }}>
+                <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 0 }} aria-hidden="true" />
                 <span>
                   {isApprovedStatus(pendingWithdrawApp.approvalStatus)
                     ? `Cancelling this approved leave will recalculate your ${
@@ -582,13 +582,13 @@ export function MyLeaveRequestsPage() {
 
             <div
               style={{
-                padding: '12px 14px',
+                padding: 'var(--space-2)',
                 borderRadius: 'var(--radius-sm)', cornerShape: 'var(--corner-curve)',
                 border: '1px solid var(--dash-border)',
                 backgroundColor: 'var(--dash-surface-alt)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '6px',
+                gap: 'var(--space-1)',
                 fontSize: '0.84rem',
               }}
             >

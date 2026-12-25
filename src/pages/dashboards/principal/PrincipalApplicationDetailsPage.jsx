@@ -126,7 +126,7 @@ export function PrincipalApplicationDetailsPage() {
       welcomeSubtitle="Inspect complete faculty details, class-cover confirmations, and HOD recommendations before issuing final institutional approval."
       navItems={navItems}
     >
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
         <Link
           to="/principal/pending-approvals"
           className="dash-action-btn dash-action-btn--outline dash-action-btn--sm"
@@ -388,7 +388,7 @@ export function PrincipalApplicationDetailsPage() {
           <span className="dash-panel__sub">{app.approvalStatus}</span>
         </div>
 
-        <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div className="dash-panel__body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           {canPrincipalDecide ? (
             <>
               <div className="faculty-field">
@@ -405,7 +405,7 @@ export function PrincipalApplicationDetailsPage() {
                 />
               </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-1)' }}>
                 <button
                   type="button"
                   className="dash-action-btn dash-action-btn--emerald"
