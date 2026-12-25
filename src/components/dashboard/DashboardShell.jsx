@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { getBackendConfig } from '../../services/apiClient';
 import { prefetchPortalRoutes } from '../../utils/portalPrefetch';
 import { playMotion, SidebarMotionContext } from '../common/RouteMotion';
 import { OdometerNumber } from '../common/OdometerNumber';
@@ -547,7 +548,9 @@ export function DashboardShell({
             <div>
               <div className="dash-workspace__title-row">
                 <h1 className="dash-workspace__title">{welcomeTitle}</h1>
-                <span className="dash-demo-pill">Demonstration data</span>
+                {!getBackendConfig().isApiEnabled && (
+                  <span className="dash-demo-pill">Demonstration data</span>
+                )}
               </div>
               <p className="dash-workspace__welcome">{welcomeSubtitle}</p>
             </div>

@@ -4,6 +4,7 @@ import { DashboardShell } from '../../../components/dashboard/DashboardShell';
 import { buildPrincipalNavItems } from '../../../components/dashboard/principalNav';
 import { useAuth } from '../../../context/AuthContext';
 import { useLeaveManagement } from '../../../context/LeaveManagementContext';
+import { getBackendConfig } from '../../../services/apiClient';
 import { DEPARTMENTS } from '../../../data/institutionalData';
 import {
   isApprovedStatus,
@@ -94,7 +95,7 @@ export function PrincipalDepartmentOverviewPage() {
             <Building2 size={16} aria-hidden="true" />
             Department-wise Leave &amp; Class-Cover Analytics
           </h2>
-          <span className="dash-panel__sub">Demonstration data</span>
+          <span className="dash-panel__sub">{getBackendConfig().isApiEnabled ? 'Live data' : 'Demonstration data'}</span>
         </div>
 
         <div className="dash-table-wrap">
