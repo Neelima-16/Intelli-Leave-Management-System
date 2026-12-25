@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { DashboardShell } from '../../../components/dashboard/DashboardShell';
+import { AttachmentLink } from '../../../components/common/AttachmentLink';
 import { ClEntitlementSummaryPanel } from '../../../components/dashboard/ClEntitlementSummaryPanel';
 import { buildHodNavItems } from '../../../components/dashboard/hodNav';
 import { useAuth } from '../../../context/AuthContext';
@@ -248,6 +249,12 @@ export function HodApplicationDetailsPage() {
                 <span className="dash-list__meta">Reason</span>
                 <span className="dash-list__title" style={{ textAlign: 'right' }}>
                   {app.reason}
+                </span>
+              </li>
+              <li className="dash-list__item">
+                <span className="dash-list__meta">Supporting Document</span>
+                <span className="dash-list__title">
+                  <AttachmentLink app={app} emptyText="Not Attached" />
                 </span>
               </li>
             </ul>

@@ -133,4 +133,13 @@ export const leaveService = {
       signal,
     });
   },
+
+  async fetchAttachmentBlob({ leaveApplicationId, signal }) {
+    return apiRequest(`/leaves/${encodeURIComponent(leaveApplicationId)}/attachment`, {
+      method: 'GET',
+      responseType: 'blob',
+      headers: { Accept: '*/*' },
+      signal,
+    });
+  },
 };

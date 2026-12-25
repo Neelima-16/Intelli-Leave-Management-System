@@ -215,6 +215,7 @@ export async function apiRequest(
     signal,
     skipAuthRefresh = false,
     timeoutMs,
+    responseType = 'auto',
   } = {}
 ) {
   const config = getBackendConfig();
@@ -285,9 +286,12 @@ export async function apiRequest(
         signal: controller.signal,
       });
       const contentType = response.headers.get('content-type') || '';
-      const payload = contentType.includes('application/json')
-        ? await response.json().catch(() => null)
-        : await response.text().catch(() => '');
+      const payload =
+        response.ok && responseType === 'blob'
+          ? await response.blob()
+          : contentType.includes('application/json')
+          ? await response.json().catch(() => null)
+          : await response.text().catch(() => '');
 
       return { response, payload };
     } catch (err) {

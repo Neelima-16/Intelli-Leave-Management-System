@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Calendar, Eye, FilePlus2, FileText, History, XCircle } from 'lucide-react';
 import { DashboardShell } from '../../../components/dashboard/DashboardShell';
+import { AttachmentLink } from '../../../components/common/AttachmentLink';
 import { Modal } from '../../../components/common/Modal';
 import { buildFacultyNavItems } from '../../../components/dashboard/facultyNav';
 import { useAuth } from '../../../context/AuthContext';
@@ -406,8 +407,9 @@ export function MyLeaveRequestsPage() {
             )}
 
             {activeApp.supportingDocName && (
-              <div style={{ fontSize: '0.82rem', color: 'var(--dash-link)' }}>
-                <strong>Attachment (Demo Metadata):</strong> {activeApp.supportingDocName}
+              <div style={{ fontSize: '0.82rem', color: 'var(--dash-link)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <strong>Supporting Document:</strong>
+                <AttachmentLink app={activeApp} />
               </div>
             )}
 

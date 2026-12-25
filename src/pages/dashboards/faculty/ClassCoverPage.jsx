@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { DashboardShell } from '../../../components/dashboard/DashboardShell';
+import { AttachmentLink } from '../../../components/common/AttachmentLink';
 import { buildFacultyNavItems } from '../../../components/dashboard/facultyNav';
 import { useAuth } from '../../../context/AuthContext';
 import { useLeaveManagement } from '../../../context/LeaveManagementContext';
@@ -481,8 +482,8 @@ export function ClassCoverPage() {
                       {selectedApp.reason}
                     </div>
                     {selectedApp.supportingDocName && (
-                      <div className="dash-kpi-card__note">
-                        Attachment: {selectedApp.supportingDocName}
+                      <div className="dash-kpi-card__note" style={{ marginTop: '6px' }}>
+                        <AttachmentLink app={selectedApp} />
                       </div>
                     )}
                   </div>
