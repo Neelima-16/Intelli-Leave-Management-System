@@ -581,11 +581,37 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
       }
     };
 
+    const applyUpdateField = (
+      k: string,
+      v: unknown,
+      setPayload: Record<string, unknown>,
+      incPayload: Record<string, number>
+    ) => {
+      if (isPlainObject(v) && typeof v.increment === 'number') {
+        incPayload[k] = v.increment;
+      } else if (isPlainObject(v) && typeof v.decrement === 'number') {
+        incPayload[k] = -v.decrement;
+      } else {
+        setPayload[k] = v;
+      }
+    };
+
+    const buildUpdateDoc = (
+      setPayload: Record<string, unknown>,
+      incPayload: Record<string, number>
+    ): Document | null => {
+      const updateDoc: Document = {};
+      if (Object.keys(setPayload).length > 0) updateDoc.$set = setPayload;
+      if (Object.keys(incPayload).length > 0) updateDoc.$inc = incPayload;
+      return Object.keys(updateDoc).length > 0 ? updateDoc : null;
+    };
+
     const update = async (args: Record<string, unknown>) => {
       const c = await col(model);
       const filter = toMongoFilter(args.where as Record<string, unknown>);
       const now = new Date();
       const setPayload: Record<string, unknown> = {};
+      const incPayload: Record<string, number> = {};
       const nested: [RelationMeta, Record<string, unknown>[]][] = [];
 
       for (const [k, v] of Object.entries((args.data as Record<string, unknown>) ?? {})) {
@@ -595,19 +621,19 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
           const items = Array.isArray(v.create) ? v.create : [v.create];
           nested.push([rel, items as Record<string, unknown>[]]);
         } else {
-          setPayload[k] = v;
+          applyUpdateField(k, v, setPayload, incPayload);
         }
       }
       if (meta.hasUpdatedAt) setPayload.updatedAt = now;
+      const updateDoc = buildUpdateDoc(setPayload, incPayload);
 
-      const updatedRaw =
-        Object.keys(setPayload).length > 0
-          ? await c.findOneAndUpdate(
-              filter,
-              { $set: setPayload },
-              { returnDocument: 'after', ...activeSessionOpt() }
-            )
-          : await c.findOne(filter, activeSessionOpt());
+      const updatedRaw = updateDoc
+        ? await c.findOneAndUpdate(
+            filter,
+            updateDoc,
+            { returnDocument: 'after', ...activeSessionOpt() }
+          )
+        : await c.findOne(filter, activeSessionOpt());
       const doc = stripMongoId(updatedRaw);
       if (!doc) {
         throw new Error(`MongoPrisma ${model}.update: record not found.`);
@@ -627,14 +653,16 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
     const updateMany = async (args: Record<string, unknown>) => {
       const c = await col(model);
       const setPayload: Record<string, unknown> = {};
+      const incPayload: Record<string, number> = {};
       for (const [k, v] of Object.entries((args.data as Record<string, unknown>) ?? {})) {
-        if (v !== undefined) setPayload[k] = v;
+        if (v !== undefined) applyUpdateField(k, v, setPayload, incPayload);
       }
       if (meta.hasUpdatedAt) setPayload.updatedAt = new Date();
-      if (Object.keys(setPayload).length === 0) return { count: 0 };
+      const updateDoc = buildUpdateDoc(setPayload, incPayload);
+      if (!updateDoc) return { count: 0 };
       const res = await c.updateMany(
         toMongoFilter(args.where as Record<string, unknown> | undefined),
-        { $set: setPayload },
+        updateDoc,
         activeSessionOpt()
       );
       return { count: res.modifiedCount };
