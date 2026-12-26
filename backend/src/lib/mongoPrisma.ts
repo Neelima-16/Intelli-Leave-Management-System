@@ -332,6 +332,7 @@ async function ensureIndexes(db: Db): Promise<void> {
     ]),
     db.collection('cover_assignments').createIndexes([
       { key: { id: 1 }, unique: true },
+      { key: { leaveApplicationId: 1, classSlotId: 1 }, unique: true },
       { key: { substituteId: 1, leaveDate: 1 } },
       { key: { leaveApplicationId: 1 } },
     ]),

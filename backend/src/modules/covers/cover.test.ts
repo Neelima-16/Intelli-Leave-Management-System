@@ -336,20 +336,25 @@ describe('Cover routes', () => {
     expect(subB?.employeeId).toBeTruthy();
 
     const tempCaId = 'TEST-CA-ALREADY-COVERED';
-    await prisma.coverAssignment.create({
-      data: {
-        id: tempCaId,
-        leaveApplicationId: leaveId,
-        classSlotId: slotId,
-        leaveDate: '2026-12-21',
-        startTime: '09:00',
-        endTime: '09:50',
-        className: 'II CSE A',
-        subject: 'DBMS',
-        substituteId,
-        substituteName: 'Covered Peer',
-      },
+    const existing = await prisma.coverAssignment.findFirst({
+      where: { leaveApplicationId: leaveId, classSlotId: slotId },
     });
+    if (!existing) {
+      await prisma.coverAssignment.create({
+        data: {
+          id: tempCaId,
+          leaveApplicationId: leaveId,
+          classSlotId: slotId,
+          leaveDate: '2026-12-21',
+          startTime: '09:00',
+          endTime: '09:50',
+          className: 'II CSE A',
+          subject: 'DBMS',
+          substituteId,
+          substituteName: 'Covered Peer',
+        },
+      });
+    }
     try {
       const res = await request(app)
         .post('/api/v1/covers/requests')
@@ -362,7 +367,9 @@ describe('Cover routes', () => {
       expect(res.status).toBe(409);
       expect(res.body.code).toBe('SLOT_ALREADY_COVERED');
     } finally {
-      await prisma.coverAssignment.deleteMany({ where: { id: tempCaId } });
+      if (!existing) {
+        await prisma.coverAssignment.deleteMany({ where: { id: tempCaId } });
+      }
     }
   });
 
