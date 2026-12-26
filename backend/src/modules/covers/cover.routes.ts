@@ -79,6 +79,13 @@ coverRouter.post('/requests', requireAuth, async (req: AuthenticatedRequest, res
     if (app.facultyId !== caller.employeeId) {
       throw new AppError(403, 'FORBIDDEN', 'Only the applicant can request class cover.');
     }
+    if (!['Draft', 'Returned for Modification'].includes(app.approvalStatus)) {
+      throw new AppError(
+        409,
+        'INVALID_STATUS',
+        'Cannot request class cover for a leave application that is no longer editable.'
+      );
+    }
     if (body.substituteId === caller.employeeId) {
       throw new AppError(400, 'VALIDATION_FAILED', 'Cannot request cover from yourself.');
     }
