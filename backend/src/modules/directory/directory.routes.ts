@@ -347,6 +347,12 @@ directoryRouter.patch(
                 ...(passwordHash ? { passwordHash } : {}),
               },
             });
+            if (updates.accountStatus === 'Inactive') {
+              await tx.refreshToken.updateMany({
+                where: { userId: authAccountId, revokedAt: null },
+                data: { revokedAt: new Date() },
+              });
+            }
           } else if (isActivating) {
             const conflict = await tx.user.findFirst({
               where: {
@@ -387,6 +393,42 @@ directoryRouter.patch(
             });
             authAccountId = newUserId;
           }
+        }
+
+        if (
+          updates.employeeId &&
+          member.employeeId &&
+          !member.hasMissingEmployeeId &&
+          updates.employeeId !== member.employeeId
+        ) {
+          const oldEmpId = member.employeeId;
+          const newEmpId = updates.employeeId;
+          await Promise.all([
+            tx.timetableEntry.updateMany({
+              where: { employeeId: oldEmpId },
+              data: { employeeId: newEmpId },
+            }),
+            tx.leaveApplication.updateMany({
+              where: { facultyId: oldEmpId },
+              data: { facultyId: newEmpId },
+            }),
+            tx.coverRequest.updateMany({
+              where: { requesterId: oldEmpId },
+              data: { requesterId: newEmpId },
+            }),
+            tx.coverRequest.updateMany({
+              where: { substituteId: oldEmpId },
+              data: { substituteId: newEmpId },
+            }),
+            tx.coverAssignment.updateMany({
+              where: { substituteId: oldEmpId },
+              data: { substituteId: newEmpId },
+            }),
+            tx.notification.updateMany({
+              where: { recipientId: oldEmpId },
+              data: { recipientId: newEmpId },
+            }),
+          ]);
         }
 
         return tx.facultyDirectory.update({
