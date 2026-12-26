@@ -422,4 +422,66 @@ describe('Directory CRUD routes', () => {
       .send({ identifier: '9903', password: 'Strong@2027' });
     expect(login.status).toBe(200);
   });
+
+  it('releases active cover assignments on non-closed leaves and notifies requester on delete', async () => {
+    const leaveId = 'TEST-DIR-DEL-CA';
+    const assignId = 'TEST-CA-DIR-DEL';
+    const testStart = new Date();
+    await prisma.leaveApplication.create({
+      data: {
+        id: leaveId,
+        facultyId: '2159',
+        facultyName: 'Ms. Ch. Sai Sirisha',
+        department: 'Computer Science and Engineering',
+        leaveDate: '2027-07-05',
+        leaveEndDate: '2027-07-05',
+        durationDays: 1,
+        semesterId: 'CSE-III-2026-27',
+        leaveType: 'Casual Leave',
+        reason: 'Delete release test',
+        approvalStatus: 'Draft',
+      },
+    });
+    await prisma.coverAssignment.create({
+      data: {
+        id: assignId,
+        leaveApplicationId: leaveId,
+        classSlotId: `${leaveId}::SLOT-1`,
+        leaveDate: '2027-07-05',
+        period: 1,
+        startTime: '09:00',
+        endTime: '10:00',
+        className: 'CSE III-A',
+        subject: 'OS',
+        substituteId: createdEmpId,
+        substituteName: 'Dr. Test Faculty',
+      },
+    });
+
+    try {
+      const delRes = await request(app)
+        .delete(`/api/v1/directory/${createdEmpId}`)
+        .set('Authorization', `Bearer ${hodToken}`);
+      expect(delRes.status).toBe(200);
+
+      expect(await prisma.coverAssignment.findUnique({ where: { id: assignId } })).toBeNull();
+      const notif = await prisma.notification.findFirst({
+        where: {
+          recipientId: '2159',
+          type: 'Cover released',
+          message: { contains: leaveId },
+        },
+      });
+      expect(notif).not.toBeNull();
+    } finally {
+      await prisma.notification.deleteMany({
+        where: { timestamp: { gte: testStart }, message: { contains: leaveId } },
+      });
+      await prisma.leaveApplication.deleteMany({ where: { id: leaveId } });
+      await request(app)
+        .post('/api/v1/directory/restore')
+        .set('Authorization', `Bearer ${hodToken}`)
+        .send({});
+    }
+  });
 });
