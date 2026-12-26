@@ -112,6 +112,20 @@ coverRouter.post('/requests', requireAuth, async (req: AuthenticatedRequest, res
       );
     }
 
+    const existingAssignment = await prisma.coverAssignment.findFirst({
+      where: {
+        leaveApplicationId: app.id,
+        classSlotId: slot.id,
+      },
+    });
+    if (existingAssignment) {
+      throw new AppError(
+        409,
+        'SLOT_ALREADY_COVERED',
+        'This class slot already has an accepted substitute cover.'
+      );
+    }
+
     const conflicts = await findSubstituteConflicts({
       substituteId: body.substituteId,
       leaveDate: slot.date,
