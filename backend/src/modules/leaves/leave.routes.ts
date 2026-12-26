@@ -210,6 +210,7 @@ leaveRouter.post(
   requireAuth,
   optionalSupportingFileUpload,
   async (req: AuthenticatedRequest, res, next) => {
+    let committed = false;
     try {
       const caller = req.user!;
       if (!caller.department) {
@@ -340,6 +341,7 @@ leaveRouter.post(
           },
         });
       });
+      committed = true;
 
       emitWorkspaceEvent('leave.updated', {
         leaveApplicationId: created.id,
@@ -347,6 +349,9 @@ leaveRouter.post(
       });
       res.status(201).json(serializeLeaveApplication(created));
     } catch (err) {
+      if (!committed && req.file?.path) {
+        fs.promises.unlink(req.file.path).catch(() => {});
+      }
       next(err);
     }
   }

@@ -441,4 +441,29 @@ describe('Leave routes (Stage 5A balances & list)', () => {
     expect(overlap.status).toBe(409);
     expect(overlap.body.code).toBe('OVERLAPPING_LEAVE');
   });
+
+  it('removes uploaded file from UPLOADS_DIR when POST /api/v1/leaves rejects before commit', async () => {
+    const before = new Set(fs.existsSync(UPLOADS_DIR) ? fs.readdirSync(UPLOADS_DIR) : []);
+
+    const res = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .field('leaveDate', '2027-04-20')
+      .field('leaveEndDate', '2027-04-18')
+      .field('leaveType', 'Casual Leave')
+      .field('reason', 'Invalid range with file')
+      .attach('supportingFile', Buffer.from('%PDF-1.4 orphan test'), {
+        filename: 'orphan-check.pdf',
+        contentType: 'application/pdf',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('INVALID_DATE_RANGE');
+
+    // Allow fire-and-forget unlink to settle.
+    await new Promise((r) => setTimeout(r, 50));
+    const after = fs.existsSync(UPLOADS_DIR) ? fs.readdirSync(UPLOADS_DIR) : [];
+    const leaked = after.filter((f) => !before.has(f));
+    expect(leaked).toEqual([]);
+  });
 });
