@@ -70,6 +70,13 @@ describe('Support inquiries & AI assistant routes', () => {
       .send({ promptId: 'colleagues', promptText: 'Show available colleagues for an uncovered class' });
     expect(colReply.status).toBe(200);
     expect(colReply.body.reply).toMatch(/Recommended colleagues|No uncovered affected class slot|No conflict-free/);
+
+    const clearReply = await request(app)
+      .post('/api/v1/ai/assistant')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({ promptText: 'Clear my schedule' });
+    expect(clearReply.status).toBe(200);
+    expect(clearReply.body.reply).not.toContain('Leave Balances (');
   });
 
   it('supports OpenAI-compatible/NIM and Gemini adapters with graceful fallback', async () => {
