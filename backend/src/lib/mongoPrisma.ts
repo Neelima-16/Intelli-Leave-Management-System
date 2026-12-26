@@ -336,7 +336,7 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
   let client: MongoClient | null = null;
   let dbPromise: Promise<Db> | null = null;
   const txStorage = new AsyncLocalStorage<ClientSession | undefined>();
-  let transactionsSupported = true;
+  let transactionsSupported = false;
 
   function activeSessionOpt(): { session?: ClientSession } {
     const session = txStorage.getStore();
@@ -362,6 +362,12 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
         await client.connect();
         const db = client.db(dbName);
         await ensureIndexes(db);
+        try {
+          const hello = await db.admin().command({ hello: 1 });
+          transactionsSupported = Boolean(hello.setName || hello.msg === 'isdbgrid');
+        } catch {
+          transactionsSupported = false;
+        }
         return db;
       })().catch((err) => {
         client = null;
@@ -707,15 +713,14 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
         throw new Error('MongoPrisma.$transaction expected callback or promise array.');
       };
 
-      if (txStorage.getStore() || !transactionsSupported) {
-        return runWithoutTx();
-      }
       if (!Array.isArray(fnOrOps) && typeof fnOrOps !== 'function') {
         throw new Error('MongoPrisma.$transaction expected callback or promise array.');
       }
 
       await getDb();
-      if (!client) return runWithoutTx();
+      if (txStorage.getStore() || !transactionsSupported || !client) {
+        return runWithoutTx();
+      }
 
       const session = client.startSession();
       try {
