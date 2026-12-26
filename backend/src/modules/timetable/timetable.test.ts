@@ -471,4 +471,63 @@ describe('Timetable routes', () => {
     });
     expect(cseAfter).toBe(cseBefore);
   });
+
+  it('nulls out affectedSlot.timetableEntryId when a timetable entry is deleted', async () => {
+    const entry = await request(app)
+      .post('/api/v1/timetable')
+      .set('Authorization', `Bearer ${hodToken}`)
+      .send({
+        employeeId: '2159',
+        department: 'Computer Science and Engineering',
+        day: 'Saturday',
+        startTime: '20:00',
+        endTime: '21:00',
+        subject: 'Temp Slot Check',
+        className: 'CSE III-A',
+        room: 'LH-505',
+      });
+    expect(entry.status).toBe(201);
+    const entryId = entry.body.id;
+    const leaveId = 'TEST-TT-DEL-SLOT';
+
+    await prisma.leaveApplication.create({
+      data: {
+        id: leaveId,
+        facultyId: '2159',
+        facultyName: 'Ms. Ch. Sai Sirisha',
+        department: 'Computer Science and Engineering',
+        leaveDate: '2027-07-17',
+        leaveEndDate: '2027-07-17',
+        durationDays: 1,
+        semesterId: 'CSE-III-2026-27',
+        leaveType: 'Casual Leave',
+        reason: 'Stale slot test',
+        approvalStatus: 'Draft',
+        affectedSlots: {
+          create: {
+            id: `${leaveId}::SLOT-1`,
+            timetableEntryId: entryId,
+            date: '2027-07-17',
+            period: 8,
+            startTime: '20:00',
+            endTime: '21:00',
+            className: 'CSE III-A',
+            subject: 'Temp Slot Check',
+          },
+        },
+      },
+    });
+
+    try {
+      await request(app)
+        .delete(`/api/v1/timetable/${entryId}`)
+        .set('Authorization', `Bearer ${hodToken}`)
+        .expect(200);
+
+      const slot = await prisma.affectedSlot.findUnique({ where: { id: `${leaveId}::SLOT-1` } });
+      expect(slot?.timetableEntryId).toBeNull();
+    } finally {
+      await prisma.leaveApplication.deleteMany({ where: { id: leaveId } });
+    }
+  });
 });

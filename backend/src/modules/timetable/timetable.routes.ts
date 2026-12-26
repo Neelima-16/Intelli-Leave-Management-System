@@ -217,6 +217,17 @@ timetableRouter.post(
 
       await prisma.$transaction(async (tx) => {
         if (mode === 'replace') {
+          const oldEntries = await tx.timetableEntry.findMany({
+            where: { department },
+            select: { id: true },
+          });
+          const oldIds = oldEntries.map((e) => e.id);
+          if (oldIds.length > 0) {
+            await tx.affectedSlot.updateMany({
+              where: { timetableEntryId: { in: oldIds } },
+              data: { timetableEntryId: null },
+            });
+          }
           await tx.timetableEntry.deleteMany({ where: { department } });
         }
         await tx.timetableEntry.createMany({ data: toInsert });
@@ -320,7 +331,13 @@ timetableRouter.delete(
       }
 
       assertHodDepartment(caller, existing.department);
-      await prisma.timetableEntry.delete({ where: { id: entryId } });
+      await prisma.$transaction(async (tx) => {
+        await tx.affectedSlot.updateMany({
+          where: { timetableEntryId: entryId },
+          data: { timetableEntryId: null },
+        });
+        await tx.timetableEntry.delete({ where: { id: entryId } });
+      });
 
       emitWorkspaceEvent('timetable.updated', { id: entryId, department: existing.department });
       res.status(200).json({ message: 'Timetable entry deleted.', id: entryId });
