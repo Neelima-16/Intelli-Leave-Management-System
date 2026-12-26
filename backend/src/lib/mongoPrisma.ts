@@ -1,6 +1,15 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import crypto from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
-import { Collection, Db, Document, MongoBulkWriteError, MongoClient, Sort } from 'mongodb';
+import {
+  ClientSession,
+  Collection,
+  Db,
+  Document,
+  MongoBulkWriteError,
+  MongoClient,
+  Sort,
+} from 'mongodb';
 
 type OrderDir = 'asc' | 'desc';
 type OrderSpec = Record<string, OrderDir>;
@@ -326,6 +335,25 @@ async function ensureIndexes(db: Db): Promise<void> {
 export function createMongoPrismaClient(uri: string, dbName: string): PrismaClient {
   let client: MongoClient | null = null;
   let dbPromise: Promise<Db> | null = null;
+  const txStorage = new AsyncLocalStorage<ClientSession | undefined>();
+  let transactionsSupported = true;
+
+  function activeSessionOpt(): { session?: ClientSession } {
+    const session = txStorage.getStore();
+    return session ? { session } : {};
+  }
+
+  function isStandaloneTransactionError(err: unknown): boolean {
+    if (!err || typeof err !== 'object') return false;
+    const e = err as { code?: number; message?: string };
+    return (
+      e.code === 20 ||
+      Boolean(
+        e.message &&
+          /replica set|mongos|Transaction numbers are only allowed/i.test(e.message)
+      )
+    );
+  }
 
   async function getDb(): Promise<Db> {
     if (!dbPromise) {
@@ -386,7 +414,7 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
         const { doc } = prepareCreateDoc(rel.model, { ...item, [rel.foreignKey]: parentId }, now);
         return doc;
       });
-      await c.insertMany(childDocs);
+      await c.insertMany(childDocs, activeSessionOpt());
     }
   }
 
@@ -407,7 +435,7 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
         if (!rel) continue;
 
         const c = await col(rel.model);
-        let cursor = c.find({ [rel.foreignKey]: { $in: parentIds } });
+        let cursor = c.find({ [rel.foreignKey]: { $in: parentIds } }, activeSessionOpt());
         if (isPlainObject(incVal) && incVal.orderBy) {
           const sort = toMongoSort(incVal.orderBy as OrderSpec | OrderSpec[]);
           if (sort) cursor = cursor.sort(sort);
@@ -435,7 +463,7 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
     if (!children) return;
     for (const child of children) {
       const c = await col(child.model);
-      await c.deleteMany({ [child.foreignKey]: { $in: ids } });
+      await c.deleteMany({ [child.foreignKey]: { $in: ids } }, activeSessionOpt());
     }
   }
 
@@ -444,7 +472,10 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
 
     const findMany = async (args: Record<string, unknown> = {}) => {
       const c = await col(model);
-      let cursor = c.find(toMongoFilter(args.where as Record<string, unknown> | undefined));
+      let cursor = c.find(
+        toMongoFilter(args.where as Record<string, unknown> | undefined),
+        activeSessionOpt()
+      );
       const sort = toMongoSort(args.orderBy as OrderSpec | OrderSpec[] | undefined);
       if (sort) cursor = cursor.sort(sort);
       if (typeof args.skip === 'number') cursor = cursor.skip(args.skip);
@@ -465,7 +496,10 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
 
     const findUnique = async (args: Record<string, unknown>) => {
       const c = await col(model);
-      const raw = await c.findOne(toMongoFilter(args.where as Record<string, unknown>));
+      const raw = await c.findOne(
+        toMongoFilter(args.where as Record<string, unknown>),
+        activeSessionOpt()
+      );
       const doc = stripMongoId(raw);
       if (!doc) return null;
       const [hydrated] = await hydrateRows(
@@ -481,7 +515,7 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
       const c = await col(model);
       const now = new Date();
       const { doc, nested } = prepareCreateDoc(model, args.data as Record<string, unknown>, now);
-      await c.insertOne(doc);
+      await c.insertOne(doc, activeSessionOpt());
       if (nested.length > 0 && doc.id != null) {
         await insertNested(String(doc.id), nested, now);
       }
@@ -501,11 +535,11 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
       const now = new Date();
       const docs = list.map((item) => prepareCreateDoc(model, item, now).doc);
       if (!args.skipDuplicates) {
-        const res = await c.insertMany(docs);
+        const res = await c.insertMany(docs, activeSessionOpt());
         return { count: res.insertedCount };
       }
       try {
-        const res = await c.insertMany(docs, { ordered: false });
+        const res = await c.insertMany(docs, { ordered: false, ...activeSessionOpt() });
         return { count: res.insertedCount };
       } catch (err) {
         if (err instanceof MongoBulkWriteError) {
@@ -539,8 +573,12 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
 
       const updatedRaw =
         Object.keys(setPayload).length > 0
-          ? await c.findOneAndUpdate(filter, { $set: setPayload }, { returnDocument: 'after' })
-          : await c.findOne(filter);
+          ? await c.findOneAndUpdate(
+              filter,
+              { $set: setPayload },
+              { returnDocument: 'after', ...activeSessionOpt() }
+            )
+          : await c.findOne(filter, activeSessionOpt());
       const doc = stripMongoId(updatedRaw);
       if (!doc) {
         throw new Error(`MongoPrisma ${model}.update: record not found.`);
@@ -567,7 +605,8 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
       if (Object.keys(setPayload).length === 0) return { count: 0 };
       const res = await c.updateMany(
         toMongoFilter(args.where as Record<string, unknown> | undefined),
-        { $set: setPayload }
+        { $set: setPayload },
+        activeSessionOpt()
       );
       return { count: res.modifiedCount };
     };
@@ -598,7 +637,10 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
     const del = async (args: Record<string, unknown>) => {
       const c = await col(model);
       const deleted = stripMongoId(
-        await c.findOneAndDelete(toMongoFilter(args.where as Record<string, unknown>))
+        await c.findOneAndDelete(
+          toMongoFilter(args.where as Record<string, unknown>),
+          activeSessionOpt()
+        )
       );
       if (!deleted) {
         throw new Error(`MongoPrisma ${model}.delete: record not found.`);
@@ -613,17 +655,22 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
       const c = await col(model);
       const filter = toMongoFilter(args.where as Record<string, unknown> | undefined);
       if (meta.cascadeChildren && meta.cascadeChildren.length > 0) {
-        const matching = await c.find(filter, { projection: { id: 1 } }).toArray();
+        const matching = await c
+          .find(filter, { projection: { id: 1 }, ...activeSessionOpt() })
+          .toArray();
         const ids = matching.map((m) => String(m.id)).filter(Boolean);
         await cascadeDeleteByIds(model, ids);
       }
-      const res = await c.deleteMany(filter);
+      const res = await c.deleteMany(filter, activeSessionOpt());
       return { count: res.deletedCount };
     };
 
     const count = async (args: Record<string, unknown> = {}) => {
       const c = await col(model);
-      return c.countDocuments(toMongoFilter(args.where as Record<string, unknown> | undefined));
+      return c.countDocuments(
+        toMongoFilter(args.where as Record<string, unknown> | undefined),
+        activeSessionOpt()
+      );
     };
 
     return {
@@ -654,13 +701,38 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
       dbPromise = null;
     },
     $transaction: async (fnOrOps: unknown) => {
-      if (Array.isArray(fnOrOps)) {
-        return Promise.all(fnOrOps);
+      const runWithoutTx = () => {
+        if (Array.isArray(fnOrOps)) return Promise.all(fnOrOps);
+        if (typeof fnOrOps === 'function') return fnOrOps(facade);
+        throw new Error('MongoPrisma.$transaction expected callback or promise array.');
+      };
+
+      if (txStorage.getStore() || !transactionsSupported) {
+        return runWithoutTx();
       }
-      if (typeof fnOrOps === 'function') {
-        return fnOrOps(facade);
+      if (!Array.isArray(fnOrOps) && typeof fnOrOps !== 'function') {
+        throw new Error('MongoPrisma.$transaction expected callback or promise array.');
       }
-      throw new Error('MongoPrisma.$transaction expected callback or promise array.');
+
+      await getDb();
+      if (!client) return runWithoutTx();
+
+      const session = client.startSession();
+      try {
+        let txResult: unknown;
+        await session.withTransaction(async () => {
+          txResult = await txStorage.run(session, runWithoutTx);
+        });
+        return txResult;
+      } catch (err) {
+        if (isStandaloneTransactionError(err)) {
+          transactionsSupported = false;
+          return runWithoutTx();
+        }
+        throw err;
+      } finally {
+        await session.endSession();
+      }
     },
   };
 
