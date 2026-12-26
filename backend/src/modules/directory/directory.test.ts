@@ -484,4 +484,85 @@ describe('Directory CRUD routes', () => {
         .send({});
     }
   });
+
+  it('revokes refresh tokens on Inactive and cascades employeeId rename across tables', async () => {
+    const oldEmpId = '9930';
+    const newEmpId = '9931';
+    const userId = 'usr-9930';
+    const ttId = 'TEST-TT-RENAME';
+    const leaveId = 'TEST-LV-RENAME';
+
+    await request(app)
+      .post('/api/v1/directory')
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({
+        employeeId: oldEmpId,
+        name: 'Rename Test User',
+        email: 'rename.9930@mictech.edu.in',
+        department: 'Computer Science and Engineering',
+        role: 'Faculty',
+        password: 'Strong@2026',
+      })
+      .expect(201);
+
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: oldEmpId, password: 'Strong@2026' });
+    const oldRefresh = login.body.refreshToken;
+
+    await prisma.timetableEntry.create({
+      data: {
+        id: ttId,
+        employeeId: oldEmpId,
+        facultyName: 'Rename Test User',
+        department: 'Computer Science and Engineering',
+        day: 'Saturday',
+        period: 8,
+        startTime: '16:10',
+        endTime: '17:00',
+        subject: 'OS',
+        className: 'CSE III-Z',
+        room: 'Z-101',
+      },
+    });
+    await prisma.leaveApplication.create({
+      data: {
+        id: leaveId,
+        facultyId: oldEmpId,
+        facultyName: 'Rename Test User',
+        department: 'Computer Science and Engineering',
+        leaveDate: '2027-07-12',
+        leaveEndDate: '2027-07-12',
+        durationDays: 1,
+        semesterId: 'CSE-III-2026-27',
+        leaveType: 'Casual Leave',
+        reason: 'Rename cascade test',
+        approvalStatus: 'Draft',
+      },
+    });
+
+    try {
+      const patched = await request(app)
+        .patch(`/api/v1/directory/${oldEmpId}`)
+        .set('Authorization', `Bearer ${principalToken}`)
+        .send({ employeeId: newEmpId, accountStatus: 'Inactive' });
+      expect(patched.status).toBe(200);
+
+      const refreshAfter = await request(app)
+        .post('/api/v1/auth/refresh')
+        .send({ refreshToken: oldRefresh });
+      expect(refreshAfter.status).toBe(401);
+
+      const tt = await prisma.timetableEntry.findUnique({ where: { id: ttId } });
+      const lv = await prisma.leaveApplication.findUnique({ where: { id: leaveId } });
+      expect(tt?.employeeId).toBe(newEmpId);
+      expect(lv?.facultyId).toBe(newEmpId);
+    } finally {
+      await prisma.timetableEntry.deleteMany({ where: { id: ttId } });
+      await prisma.leaveApplication.deleteMany({ where: { id: leaveId } });
+      await prisma.refreshToken.deleteMany({ where: { userId } });
+      await prisma.facultyDirectory.deleteMany({ where: { id: oldEmpId } });
+      await prisma.user.deleteMany({ where: { id: userId } });
+    }
+  });
 });
