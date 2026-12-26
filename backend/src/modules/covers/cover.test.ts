@@ -321,4 +321,48 @@ describe('Cover routes', () => {
       }
     }
   });
+
+  it('rejects new cover requests for slots that already have an accepted CoverAssignment (409 SLOT_ALREADY_COVERED)', async () => {
+    const subB = await prisma.facultyDirectory.findFirst({
+      where: {
+        department: 'Computer Science and Engineering',
+        deletedAt: null,
+        hasMissingEmployeeId: false,
+        accountStatus: 'Active',
+        role: 'Faculty',
+        employeeId: { notIn: ['2159', substituteId] },
+      },
+    });
+    expect(subB?.employeeId).toBeTruthy();
+
+    const tempCaId = 'TEST-CA-ALREADY-COVERED';
+    await prisma.coverAssignment.create({
+      data: {
+        id: tempCaId,
+        leaveApplicationId: leaveId,
+        classSlotId: slotId,
+        leaveDate: '2026-12-21',
+        startTime: '09:00',
+        endTime: '09:50',
+        className: 'II CSE A',
+        subject: 'DBMS',
+        substituteId,
+        substituteName: 'Covered Peer',
+      },
+    });
+    try {
+      const res = await request(app)
+        .post('/api/v1/covers/requests')
+        .set('Authorization', `Bearer ${requesterToken}`)
+        .send({
+          leaveApplicationId: leaveId,
+          classSlotId: slotId,
+          substituteId: subB!.employeeId!,
+        });
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe('SLOT_ALREADY_COVERED');
+    } finally {
+      await prisma.coverAssignment.deleteMany({ where: { id: tempCaId } });
+    }
+  });
 });
