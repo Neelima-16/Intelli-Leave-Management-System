@@ -294,4 +294,31 @@ describe('Cover routes', () => {
       await prisma.leaveApplication.deleteMany({ where: { id: approvedSubLeaveId } });
     }
   });
+
+  it('rejects new cover requests on non-editable parent leave applications (409 INVALID_STATUS)', async () => {
+    const prev = await prisma.leaveApplication.findUnique({ where: { id: leaveId } });
+    await prisma.leaveApplication.update({
+      where: { id: leaveId },
+      data: { approvalStatus: 'Approved by Principal' },
+    });
+    try {
+      const res = await request(app)
+        .post('/api/v1/covers/requests')
+        .set('Authorization', `Bearer ${requesterToken}`)
+        .send({
+          leaveApplicationId: leaveId,
+          classSlotId: slotId,
+          substituteId,
+        });
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe('INVALID_STATUS');
+    } finally {
+      if (prev) {
+        await prisma.leaveApplication.update({
+          where: { id: leaveId },
+          data: { approvalStatus: prev.approvalStatus },
+        });
+      }
+    }
+  });
 });
