@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -587,6 +588,51 @@ directoryRouter.delete(
             where: { substituteId: targetEmpId, status: 'Pending' },
             data: { status: 'Declined', respondedAt: now },
           });
+
+          const subAssignments = await tx.coverAssignment.findMany({
+            where: { substituteId: targetEmpId },
+            select: {
+              id: true,
+              leaveApplicationId: true,
+              subject: true,
+              className: true,
+              leaveDate: true,
+            },
+          });
+          if (subAssignments.length > 0) {
+            const parentIds = [...new Set(subAssignments.map((a) => a.leaveApplicationId))];
+            const openLeaves = await tx.leaveApplication.findMany({
+              where: {
+                id: { in: parentIds },
+                approvalStatus: {
+                  notIn: [
+                    'Approved by Principal',
+                    'Rejected',
+                    'Rejected by Principal',
+                    'Cancelled',
+                    'Withdrawn',
+                  ],
+                },
+              },
+              select: { id: true, facultyId: true },
+            });
+            const openMap = new Map(openLeaves.map((l) => [l.id, l.facultyId]));
+            const toRelease = subAssignments.filter((a) => openMap.has(a.leaveApplicationId));
+            if (toRelease.length > 0) {
+              await tx.coverAssignment.deleteMany({
+                where: { id: { in: toRelease.map((a) => a.id) } },
+              });
+              await tx.notification.createMany({
+                data: toRelease.map((a) => ({
+                  id: `NTF-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
+                  recipientId: openMap.get(a.leaveApplicationId)!,
+                  type: 'Cover released',
+                  title: `Class Cover Released — ${member.name}`,
+                  message: `Substitute ${member.name} was removed from the directory. Please reassign cover for ${a.subject} (${a.className}) on ${a.leaveDate} (${a.leaveApplicationId}).`,
+                })),
+              });
+            }
+          }
         }
         if (linkedUser) {
           await tx.user.update({
