@@ -365,4 +365,32 @@ describe('Cover routes', () => {
       await prisma.coverAssignment.deleteMany({ where: { id: tempCaId } });
     }
   });
+
+  it('rejects inactive substitutes in POST /api/v1/covers/requests (400 INVALID_SUBSTITUTE)', async () => {
+    const sub = await prisma.facultyDirectory.findFirst({
+      where: { employeeId: substituteId, deletedAt: null },
+    });
+    expect(sub).toBeTruthy();
+    await prisma.facultyDirectory.update({
+      where: { id: sub!.id },
+      data: { accountStatus: 'Inactive' },
+    });
+    try {
+      const res = await request(app)
+        .post('/api/v1/covers/requests')
+        .set('Authorization', `Bearer ${requesterToken}`)
+        .send({
+          leaveApplicationId: leaveId,
+          classSlotId: slotId,
+          substituteId,
+        });
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('INVALID_SUBSTITUTE');
+    } finally {
+      await prisma.facultyDirectory.update({
+        where: { id: sub!.id },
+        data: { accountStatus: 'Active' },
+      });
+    }
+  });
 });
