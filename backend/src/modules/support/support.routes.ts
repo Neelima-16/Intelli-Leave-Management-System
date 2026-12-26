@@ -107,7 +107,7 @@ aiRouter.post('/assistant', requireAuth, async (req: AuthenticatedRequest, res, 
       }
     } else if (promptKey.includes('draft') || promptKey.includes('letter')) {
       fallbackReply = `Subject: Leave Application — ${caller.name} (${caller.employeeId})\n\nRespected Sir/Madam,\nI kindly request leave for the specified dates. Class cover arrangements are coordinated with same-department colleagues. Kindly grant approval.\n\nRegards,\n${caller.name}\n${caller.department || 'MIC College of Technology'}`;
-    } else if (promptKey.includes('balance') || promptKey.includes('cl') || promptKey.includes('scl')) {
+    } else if (promptKey.includes('balance') || /\b(cl|scl)\b/.test(promptKey)) {
       fallbackReply = `Leave Balances (${cl.semesterId}): Casual Leave (CL) — ${cl.usedDays}/${cl.entitlementDays} used, ${cl.remainingDays} remaining (${cl.pendingDays} pending). Special Casual Leave (SCL) — ${scl.usedDays}/${scl.entitlementDays} used, ${scl.remainingDays} remaining (${scl.pendingDays} pending).`;
     } else {
       fallbackReply = `Hello ${caller.name}. ${latestText} Remaining balances: ${cl.remainingDays}/${cl.entitlementDays} CL, ${scl.remainingDays}/${scl.entitlementDays} SCL.`;
