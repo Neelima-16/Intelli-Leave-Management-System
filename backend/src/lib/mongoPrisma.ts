@@ -262,14 +262,24 @@ function stripMongoId(doc: Document | null): Record<string, unknown> | null {
   return rest;
 }
 
-function applySelect(
+export function applySelect(
   doc: Record<string, unknown>,
   select?: Record<string, unknown>
 ): Record<string, unknown> {
   if (!select) return doc;
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(select)) {
-    if (v) out[k] = doc[k] ?? null;
+    if (isPlainObject(v) && isPlainObject(v.select)) {
+      const relVal = doc[k];
+      const nestedSel = v.select as Record<string, unknown>;
+      out[k] = Array.isArray(relVal)
+        ? relVal.map((item) => applySelect(item as Record<string, unknown>, nestedSel))
+        : isPlainObject(relVal)
+          ? applySelect(relVal, nestedSel)
+          : null;
+    } else if (v) {
+      out[k] = doc[k] ?? null;
+    }
   }
   return out;
 }
@@ -439,9 +449,16 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
     const meta = MODELS[model];
     if (docs.length === 0) return [];
 
-    if (include && meta.relations) {
+    const relationSpecs: Record<string, unknown> = { ...(include ?? {}) };
+    if (select && meta.relations) {
+      for (const [k, v] of Object.entries(select)) {
+        if (meta.relations[k] && v) relationSpecs[k] = v;
+      }
+    }
+
+    if (Object.keys(relationSpecs).length > 0 && meta.relations) {
       const parentIds = docs.map((d) => String(d.id));
-      for (const [relKey, incVal] of Object.entries(include)) {
+      for (const [relKey, incVal] of Object.entries(relationSpecs)) {
         if (!incVal) continue;
         const rel = meta.relations[relKey];
         if (!rel) continue;
