@@ -102,6 +102,7 @@ coverRouter.post('/requests', requireAuth, async (req: AuthenticatedRequest, res
         employeeId: body.substituteId,
         deletedAt: null,
         hasMissingEmployeeId: false,
+        accountStatus: 'Active',
       },
     });
     if (!substitute || substitute.department !== app.department) {
