@@ -227,6 +227,7 @@ model CoverAssignment {
 
   leaveApplication LeaveApplication @relation(fields: [leaveApplicationId], references: [id], onDelete: Cascade)
 
+  @@unique([leaveApplicationId, classSlotId])
   @@index([substituteId, leaveDate])
   @@index([leaveApplicationId])
   @@map("cover_assignments")
