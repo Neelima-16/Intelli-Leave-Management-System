@@ -52,6 +52,16 @@ export function errorHandler(
     return;
   }
 
+  const errCode = (err as { code?: unknown } | null)?.code;
+  if (errCode === 11000 || errCode === 'P2002') {
+    res.status(409).json({
+      code: 'CONFLICT',
+      message: 'A record with the same unique key already exists.',
+      details: null,
+    });
+    return;
+  }
+
   const isProd = process.env.NODE_ENV === 'production';
   const message =
     !isProd && err instanceof Error ? err.message : 'Internal server error.';
