@@ -183,7 +183,7 @@ function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function fieldConditionToMongo(val: unknown): unknown {
+export function fieldConditionToMongo(val: unknown): unknown {
   if (!isPlainObject(val)) return val;
   const ops: Document = {};
   const flags = val.mode === 'insensitive' ? 'i' : '';
@@ -197,7 +197,13 @@ function fieldConditionToMongo(val: unknown): unknown {
   }
   if ('in' in val) ops.$in = val.in;
   if ('notIn' in val) ops.$nin = val.notIn;
-  if ('not' in val) ops.$ne = val.not;
+  if ('not' in val) {
+    if (isPlainObject(val.not)) {
+      ops.$not = fieldConditionToMongo(val.not);
+    } else {
+      ops.$ne = val.not;
+    }
+  }
   if ('gt' in val) ops.$gt = val.gt;
   if ('gte' in val) ops.$gte = val.gte;
   if ('lt' in val) ops.$lt = val.lt;
