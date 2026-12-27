@@ -50,6 +50,24 @@ const createDraftSchema = z.object({
   timetableSemester: z.string().trim().nullable().optional(),
 });
 
+export function parsePagination(
+  query: Record<string, unknown>,
+  defaultLimit: number,
+  maxLimit: number
+): { take: number; skip: number } {
+  const rawLimit = Number(query.limit);
+  const rawOffset = Number(query.offset);
+  const take =
+    query.limit !== undefined && Number.isFinite(rawLimit) && rawLimit >= 1
+      ? Math.min(Math.floor(rawLimit), maxLimit)
+      : defaultLimit;
+  const skip =
+    query.offset !== undefined && Number.isFinite(rawOffset) && rawOffset >= 0
+      ? Math.floor(rawOffset)
+      : 0;
+  return { take, skip };
+}
+
 export function serializeLeaveApplication<
   T extends { id?: string; supportingDocPath?: string | null; affectedSlots?: unknown[] }
 >(app: T) {
@@ -98,6 +116,8 @@ leaveRouter.get('/', requireAuth, async (req: AuthenticatedRequest, res, next) =
       where.facultyId = caller.employeeId;
     }
 
+    const { take, skip } = parsePagination(req.query as Record<string, unknown>, 100, 500);
+
     const apps = await prisma.leaveApplication.findMany({
       where,
       include: {
@@ -107,6 +127,8 @@ leaveRouter.get('/', requireAuth, async (req: AuthenticatedRequest, res, next) =
         approvalHistory: { orderBy: { timestamp: 'asc' } },
       },
       orderBy: { createdAt: 'desc' },
+      take,
+      skip,
     });
 
     res.status(200).json(apps.map(serializeLeaveApplication));
