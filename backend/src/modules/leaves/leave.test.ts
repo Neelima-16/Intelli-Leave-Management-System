@@ -510,4 +510,42 @@ describe('Leave routes (Stage 5A balances & list)', () => {
     expect(oversized.body.length).toBeLessThanOrEqual(500);
     expect(oversized.body.length).toBe(allIds.length);
   });
+
+  it('serializes concurrent POST /api/v1/leaves requests for the same faculty and date', async () => {
+    const createdIds: string[] = [];
+    try {
+      const [res1, res2] = await Promise.all([
+        request(app)
+          .post('/api/v1/leaves')
+          .set('Authorization', `Bearer ${facultyToken}`)
+          .send({
+            leaveDate: '2027-04-28',
+            leaveType: 'Casual Leave',
+            reason: 'Concurrent race test A',
+          }),
+        request(app)
+          .post('/api/v1/leaves')
+          .set('Authorization', `Bearer ${facultyToken}`)
+          .send({
+            leaveDate: '2027-04-28',
+            leaveType: 'Casual Leave',
+            reason: 'Concurrent race test B',
+          }),
+      ]);
+
+      for (const res of [res1, res2]) {
+        if (res.status === 201 && res.body?.id) {
+          createdIds.push(res.body.id);
+        }
+      }
+
+      expect([res1.status, res2.status].sort((a, b) => a - b)).toEqual([201, 409]);
+      const conflictRes = res1.status === 409 ? res1 : res2;
+      expect(conflictRes.body.code).toBe('OVERLAPPING_LEAVE');
+    } finally {
+      if (createdIds.length > 0) {
+        await prisma.leaveApplication.deleteMany({ where: { id: { in: createdIds } } });
+      }
+    }
+  });
 });

@@ -50,6 +50,23 @@ const createDraftSchema = z.object({
   timetableSemester: z.string().trim().nullable().optional(),
 });
 
+// ponytail: in-process per-faculty lock covers standalone MongoDB; Postgres also acquires pg_advisory_xact_lock inside $transaction.
+const facultyLeaveLocks = new Map<string, Promise<void>>();
+async function withFacultyLeaveLock<T>(facultyId: string, fn: () => Promise<T>): Promise<T> {
+  const prev = facultyLeaveLocks.get(facultyId) ?? Promise.resolve();
+  const run = prev.then(fn, fn);
+  const tail = run.then(
+    () => undefined,
+    () => undefined
+  );
+  facultyLeaveLocks.set(facultyId, tail);
+  try {
+    return await run;
+  } finally {
+    if (facultyLeaveLocks.get(facultyId) === tail) facultyLeaveLocks.delete(facultyId);
+  }
+}
+
 export function parsePagination(
   query: Record<string, unknown>,
   defaultLimit: number,
@@ -260,36 +277,9 @@ leaveRouter.post(
         );
       }
 
-      const [existingLeaves, deptTimetables] = await Promise.all([
-        prisma.leaveApplication.findMany({ where: { facultyId: caller.employeeId } }),
-        prisma.timetableEntry.findMany({ where: { department: caller.department } }),
-      ]);
-
-      const overlapping = findOverlappingActiveLeave({
-        leaveApplications: existingLeaves,
-        leaveDate: body.leaveDate,
-        leaveEndDate: effectiveEnd,
+      const deptTimetables = await prisma.timetableEntry.findMany({
+        where: { department: caller.department },
       });
-      if (overlapping) {
-        throw new AppError(
-          409,
-          'OVERLAPPING_LEAVE',
-          `Overlaps existing ${overlapping.approvalStatus} leave application (${overlapping.id}).`
-        );
-      }
-
-      const category = validateAndBuildCategoryMetadata({
-        facultyId: caller.employeeId,
-        leaveApplications: existingLeaves,
-        leaveType: body.leaveType,
-        semester,
-        requestedDays: durationDays,
-        reason: body.reason,
-        salaryDeductionAcknowledged: body.salaryDeductionAcknowledged,
-      });
-      if (!category.ok) {
-        throw new AppError(400, 'VALIDATION_FAILED', category.message);
-      }
 
       const slots = extractAffectedSlots({
         facultyId: caller.employeeId,
@@ -305,8 +295,47 @@ leaveRouter.post(
         .toUpperCase()}`;
       const file = req.file;
 
-      const created = await prisma.$transaction(async (tx) => {
-        return tx.leaveApplication.create({
+      const created = await withFacultyLeaveLock(caller.employeeId, () =>
+        prisma.$transaction(async (tx) => {
+          if (typeof (tx as { $executeRaw?: unknown }).$executeRaw === 'function') {
+            await (
+              tx as unknown as {
+                $executeRaw: (s: TemplateStringsArray, ...v: unknown[]) => Promise<unknown>;
+              }
+            ).$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`leave:${caller.employeeId}`}))`;
+          }
+
+          const existingLeaves = await tx.leaveApplication.findMany({
+            where: { facultyId: caller.employeeId },
+          });
+
+          const overlapping = findOverlappingActiveLeave({
+            leaveApplications: existingLeaves,
+            leaveDate: body.leaveDate,
+            leaveEndDate: effectiveEnd,
+          });
+          if (overlapping) {
+            throw new AppError(
+              409,
+              'OVERLAPPING_LEAVE',
+              `Overlaps existing ${overlapping.approvalStatus} leave application (${overlapping.id}).`
+            );
+          }
+
+          const category = validateAndBuildCategoryMetadata({
+            facultyId: caller.employeeId,
+            leaveApplications: existingLeaves,
+            leaveType: body.leaveType,
+            semester,
+            requestedDays: durationDays,
+            reason: body.reason,
+            salaryDeductionAcknowledged: body.salaryDeductionAcknowledged,
+          });
+          if (!category.ok) {
+            throw new AppError(400, 'VALIDATION_FAILED', category.message);
+          }
+
+          return tx.leaveApplication.create({
           data: {
             id: appId,
             facultyId: caller.employeeId,
@@ -362,7 +391,8 @@ leaveRouter.post(
             approvalHistory: { orderBy: { timestamp: 'asc' } },
           },
         });
-      });
+      })
+      );
       committed = true;
 
       emitWorkspaceEvent('leave.updated', {
