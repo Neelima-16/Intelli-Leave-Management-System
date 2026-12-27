@@ -38,11 +38,11 @@ coverRouter.get('/recommendations', requireAuth, async (req: AuthenticatedReques
     const leaveDate = String(req.query.leaveDate || '').trim();
     const startTime = String(req.query.startTime || '').trim();
     const endTime = String(req.query.endTime || '').trim();
-    if (!leaveDate || !startTime || !endTime) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(leaveDate) || !startTime || !endTime) {
       throw new AppError(
         400,
         'VALIDATION_FAILED',
-        'leaveDate, startTime, and endTime query parameters are required.'
+        'Valid YYYY-MM-DD leaveDate, startTime, and endTime query parameters are required.'
       );
     }
 

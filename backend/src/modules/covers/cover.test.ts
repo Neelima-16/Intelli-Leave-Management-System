@@ -400,4 +400,21 @@ describe('Cover routes', () => {
       });
     }
   });
+
+  it.each(['not-a-date', '2026/12/21'])(
+    'rejects invalid leaveDate (%s) in GET /api/v1/covers/recommendations (400 VALIDATION_FAILED)',
+    async (leaveDate) => {
+      const res = await request(app)
+        .get('/api/v1/covers/recommendations')
+        .set('Authorization', `Bearer ${requesterToken}`)
+        .query({
+          leaveDate,
+          startTime: '09:00',
+          endTime: '09:50',
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('VALIDATION_FAILED');
+    }
+  );
 });
