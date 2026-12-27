@@ -389,10 +389,13 @@ authRouter.post('/reset-password', async (req, res, next) => {
           'Reset token is invalid, expired, or already used.'
         );
       }
-      await tx.user.update({
-        where: { id: record.userId },
+      const updatedUser = await tx.user.updateMany({
+        where: { id: record.userId, deletedAt: null, accountStatus: 'Active' },
         data: { passwordHash },
       });
+      if (updatedUser.count !== 1) {
+        throw new AppError(400, 'INVALID_RESET_TOKEN', 'Account is unavailable.');
+      }
       await tx.refreshToken.updateMany({
         where: { userId: record.userId, revokedAt: null },
         data: { revokedAt: now },
