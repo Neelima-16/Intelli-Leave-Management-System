@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 const ToastContext = createContext(null);
 
@@ -8,6 +8,14 @@ export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const [paused, setPaused] = useState(false);
   const timersRef = useRef(new Map());
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((tId) => window.clearTimeout(tId));
+      timers.clear();
+    };
+  }, []);
 
   const dismissToast = useCallback((id) => {
     const tId = timersRef.current.get(id);
