@@ -366,4 +366,74 @@ describe('OTP password reset flow', () => {
       }
     }
   });
+
+  it('rejects password reset for Inactive account with 400 INVALID_RESET_TOKEN without changing passwordHash', async () => {
+    let sessionToken = '';
+    let resetToken = '';
+    const beforeUser = await prisma.user.findUnique({
+      where: { id: testUserId },
+      select: { passwordHash: true },
+    });
+    expect(beforeUser?.passwordHash).toBeTruthy();
+
+    try {
+      await prisma.otpSession.updateMany({
+        where: { userId: testUserId },
+        data: { resendAvailableAt: new Date(Date.now() - 1000) },
+      });
+
+      const forgot = await request(app).post('/api/v1/auth/forgot-password').send({
+        identifier: testEmail,
+      });
+      expect(forgot.status).toBe(200);
+      sessionToken = forgot.body.sessionToken as string;
+
+      await prisma.otpSession.update({
+        where: { sessionToken },
+        data: { otpHash: sha256('777888') },
+      });
+
+      const verified = await request(app).post('/api/v1/auth/verify-otp').send({
+        identifier: testEmail,
+        otp: '777888',
+        sessionToken,
+      });
+      expect(verified.status).toBe(200);
+      resetToken = verified.body.resetToken as string;
+
+      await prisma.user.update({
+        where: { id: testUserId },
+        data: { accountStatus: 'Inactive' },
+      });
+
+      const resetRes = await request(app).post('/api/v1/auth/reset-password').send({
+        resetToken,
+        newPassword: 'InactiveReset@2026',
+        confirmPassword: 'InactiveReset@2026',
+      });
+      expect(resetRes.status).toBe(400);
+      expect(resetRes.body.code).toBe('INVALID_RESET_TOKEN');
+
+      const afterUser = await prisma.user.findUnique({
+        where: { id: testUserId },
+        select: { passwordHash: true },
+      });
+      expect(afterUser?.passwordHash).toBe(beforeUser?.passwordHash);
+    } finally {
+      await prisma.user.update({
+        where: { id: testUserId },
+        data: { accountStatus: 'Active' },
+      });
+      if (resetToken) {
+        await prisma.resetToken.deleteMany({
+          where: { tokenHash: sha256(resetToken) },
+        });
+      }
+      if (sessionToken) {
+        await prisma.otpSession.deleteMany({
+          where: { sessionToken },
+        });
+      }
+    }
+  });
 });
