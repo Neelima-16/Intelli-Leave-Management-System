@@ -80,7 +80,7 @@ export function parsePagination(
       : defaultLimit;
   const skip =
     query.offset !== undefined && Number.isFinite(rawOffset) && rawOffset >= 0
-      ? Math.floor(rawOffset)
+      ? Math.min(Math.floor(rawOffset), 2_147_483_647)
       : 0;
   return { take, skip };
 }

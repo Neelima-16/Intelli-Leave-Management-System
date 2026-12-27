@@ -475,7 +475,7 @@ describe('Leave routes (Stage 5A balances & list)', () => {
     expect(allRes.body.length).toBeGreaterThanOrEqual(4);
     const allIds = allRes.body.map((a: { id: string }) => a.id);
 
-    const [page0, page1, page2, oversized] = await Promise.all([
+    const [page0, page1, page2, oversized, hugeOffset] = await Promise.all([
       request(app)
         .get('/api/v1/leaves?limit=2&offset=0')
         .set('Authorization', `Bearer ${principalToken}`),
@@ -488,12 +488,17 @@ describe('Leave routes (Stage 5A balances & list)', () => {
       request(app)
         .get('/api/v1/leaves?limit=9999')
         .set('Authorization', `Bearer ${principalToken}`),
+      request(app)
+        .get('/api/v1/leaves?offset=1e21')
+        .set('Authorization', `Bearer ${principalToken}`),
     ]);
 
     expect(page0.status).toBe(200);
     expect(page1.status).toBe(200);
     expect(page2.status).toBe(200);
     expect(oversized.status).toBe(200);
+    expect(hugeOffset.status).toBe(200);
+    expect(hugeOffset.body).toEqual([]);
 
     const ids0 = page0.body.map((a: { id: string }) => a.id);
     const ids1 = page1.body.map((a: { id: string }) => a.id);
