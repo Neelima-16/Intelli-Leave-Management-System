@@ -26,12 +26,19 @@ workspaceRouter.get('/bootstrap', requireAuth, async (req: AuthenticatedRequest,
       ? { department: caller.department ?? undefined }
       : { facultyId: caller.employeeId };
 
-    const WORKSPACE_MAX_LIMIT = 1000;
+    const WORKSPACE_DEFAULT_LIMIT = 2000;
+    const WORKSPACE_MAX_LIMIT = 5000;
     const { take, skip } = parsePagination(
       req.query as Record<string, unknown>,
-      500,
+      WORKSPACE_DEFAULT_LIMIT,
       WORKSPACE_MAX_LIMIT
     );
+    const targetCollection =
+      typeof req.query.collection === 'string' ? req.query.collection.trim() : '';
+    const pageFor = (name: string) =>
+      !targetCollection || targetCollection === name
+        ? { take, skip }
+        : { take: WORKSPACE_DEFAULT_LIMIT, skip: 0 };
 
     const [
       facultyDirectory,
@@ -43,8 +50,7 @@ workspaceRouter.get('/bootstrap', requireAuth, async (req: AuthenticatedRequest,
       prisma.facultyDirectory.findMany({
         where: { deletedAt: null, ...(deptFilter ? { department: deptFilter } : {}) },
         orderBy: { name: 'asc' },
-        take,
-        skip,
+        ...pageFor('facultyDirectory'),
       }),
       principal || hod
         ? prisma.facultyDirectory.findMany({
@@ -56,21 +62,18 @@ workspaceRouter.get('/bootstrap', requireAuth, async (req: AuthenticatedRequest,
       prisma.timetableEntry.findMany({
         where: deptFilter ? { department: deptFilter } : {},
         orderBy: [{ day: 'asc' }, { startTime: 'asc' }, { className: 'asc' }],
-        take,
-        skip,
+        ...pageFor('timetables'),
       }),
       prisma.leaveApplication.findMany({
         where: leaveWhere,
         include: { affectedSlots: true },
         orderBy: { createdAt: 'desc' },
-        take,
-        skip,
+        ...pageFor('leaveApplications'),
       }),
       prisma.notification.findMany({
         where: { recipientId: caller.employeeId },
         orderBy: { timestamp: 'desc' },
-        take,
-        skip,
+        ...pageFor('notifications'),
       }),
     ]);
 
@@ -81,8 +84,7 @@ workspaceRouter.get('/bootstrap', requireAuth, async (req: AuthenticatedRequest,
         ? prisma.coverRequest.findMany({
             where: deptFilter ? { department: deptFilter } : {},
             orderBy: { createdAt: 'desc' },
-            take,
-            skip,
+            ...pageFor('coverRequests'),
           })
         : prisma.coverRequest.findMany({
             where: {
@@ -92,8 +94,7 @@ workspaceRouter.get('/bootstrap', requireAuth, async (req: AuthenticatedRequest,
               ],
             },
             orderBy: { createdAt: 'desc' },
-            take,
-            skip,
+            ...pageFor('coverRequests'),
           }),
       principal || hod
         ? prisma.coverAssignment.findMany({
