@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth, type AuthenticatedRequest } from '../../middleware/auth.js';
 import { isHodOnly, isPrincipal } from '../directory/directory.routes.js';
-import { serializeLeaveApplication } from '../leaves/leave.routes.js';
+import { parsePagination, serializeLeaveApplication } from '../leaves/leave.routes.js';
 
 export const workspaceRouter = Router();
 
@@ -26,6 +26,13 @@ workspaceRouter.get('/bootstrap', requireAuth, async (req: AuthenticatedRequest,
       ? { department: caller.department ?? undefined }
       : { facultyId: caller.employeeId };
 
+    const WORKSPACE_MAX_LIMIT = 1000;
+    const { take, skip } = parsePagination(
+      req.query as Record<string, unknown>,
+      500,
+      WORKSPACE_MAX_LIMIT
+    );
+
     const [
       facultyDirectory,
       deletedRows,
@@ -36,25 +43,34 @@ workspaceRouter.get('/bootstrap', requireAuth, async (req: AuthenticatedRequest,
       prisma.facultyDirectory.findMany({
         where: { deletedAt: null, ...(deptFilter ? { department: deptFilter } : {}) },
         orderBy: { name: 'asc' },
+        take,
+        skip,
       }),
       principal || hod
         ? prisma.facultyDirectory.findMany({
             where: { deletedAt: { not: null }, ...(deptFilter ? { department: deptFilter } : {}) },
             select: { id: true },
+            take: WORKSPACE_MAX_LIMIT,
           })
         : Promise.resolve([]),
       prisma.timetableEntry.findMany({
         where: deptFilter ? { department: deptFilter } : {},
         orderBy: [{ day: 'asc' }, { startTime: 'asc' }, { className: 'asc' }],
+        take,
+        skip,
       }),
       prisma.leaveApplication.findMany({
         where: leaveWhere,
         include: { affectedSlots: true },
         orderBy: { createdAt: 'desc' },
+        take,
+        skip,
       }),
       prisma.notification.findMany({
         where: { recipientId: caller.employeeId },
         orderBy: { timestamp: 'desc' },
+        take,
+        skip,
       }),
     ]);
 
@@ -65,6 +81,8 @@ workspaceRouter.get('/bootstrap', requireAuth, async (req: AuthenticatedRequest,
         ? prisma.coverRequest.findMany({
             where: deptFilter ? { department: deptFilter } : {},
             orderBy: { createdAt: 'desc' },
+            take,
+            skip,
           })
         : prisma.coverRequest.findMany({
             where: {
@@ -74,11 +92,14 @@ workspaceRouter.get('/bootstrap', requireAuth, async (req: AuthenticatedRequest,
               ],
             },
             orderBy: { createdAt: 'desc' },
+            take,
+            skip,
           }),
       principal || hod
         ? prisma.coverAssignment.findMany({
             where: leaveIds.length > 0 ? { leaveApplicationId: { in: leaveIds } } : { id: '__none__' },
             orderBy: { assignedAt: 'desc' },
+            take: WORKSPACE_MAX_LIMIT,
           })
         : prisma.coverAssignment.findMany({
             where: {
@@ -88,10 +109,12 @@ workspaceRouter.get('/bootstrap', requireAuth, async (req: AuthenticatedRequest,
               ],
             },
             orderBy: { assignedAt: 'desc' },
+            take: WORKSPACE_MAX_LIMIT,
           }),
       prisma.approvalHistory.findMany({
         where: leaveIds.length > 0 ? { leaveApplicationId: { in: leaveIds } } : { id: '__none__' },
         orderBy: { timestamp: 'desc' },
+        take: WORKSPACE_MAX_LIMIT,
       }),
     ]);
 

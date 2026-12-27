@@ -466,4 +466,48 @@ describe('Leave routes (Stage 5A balances & list)', () => {
     const leaked = after.filter((f) => !before.has(f));
     expect(leaked).toEqual([]);
   });
+
+  it('supports bounded limit/offset pagination on GET /api/v1/leaves and caps oversized limit', async () => {
+    const allRes = await request(app)
+      .get('/api/v1/leaves')
+      .set('Authorization', `Bearer ${principalToken}`);
+    expect(allRes.status).toBe(200);
+    expect(allRes.body.length).toBeGreaterThanOrEqual(4);
+    const allIds = allRes.body.map((a: { id: string }) => a.id);
+
+    const [page0, page1, page2, oversized] = await Promise.all([
+      request(app)
+        .get('/api/v1/leaves?limit=2&offset=0')
+        .set('Authorization', `Bearer ${principalToken}`),
+      request(app)
+        .get('/api/v1/leaves?limit=2&offset=1')
+        .set('Authorization', `Bearer ${principalToken}`),
+      request(app)
+        .get('/api/v1/leaves?limit=2&offset=2')
+        .set('Authorization', `Bearer ${principalToken}`),
+      request(app)
+        .get('/api/v1/leaves?limit=9999')
+        .set('Authorization', `Bearer ${principalToken}`),
+    ]);
+
+    expect(page0.status).toBe(200);
+    expect(page1.status).toBe(200);
+    expect(page2.status).toBe(200);
+    expect(oversized.status).toBe(200);
+
+    const ids0 = page0.body.map((a: { id: string }) => a.id);
+    const ids1 = page1.body.map((a: { id: string }) => a.id);
+    const ids2 = page2.body.map((a: { id: string }) => a.id);
+
+    expect(ids0).toHaveLength(2);
+    expect(ids1).toHaveLength(2);
+    expect(ids0).toEqual(allIds.slice(0, 2));
+    expect(ids1).toEqual(allIds.slice(1, 3));
+    expect(ids2).toEqual(allIds.slice(2, 4));
+    expect(ids2.every((id: string) => !ids0.includes(id))).toBe(true);
+
+    expect(Array.isArray(oversized.body)).toBe(true);
+    expect(oversized.body.length).toBeLessThanOrEqual(500);
+    expect(oversized.body.length).toBe(allIds.length);
+  });
 });
