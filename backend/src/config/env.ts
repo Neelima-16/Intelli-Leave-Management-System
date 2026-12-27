@@ -1,6 +1,19 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+export function isAllowedLlmBaseUrl(rawUrl: string, nodeEnv = process.env.NODE_ENV): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol === 'https:') return true;
+  if (parsed.protocol !== 'http:' || nodeEnv === 'production') return false;
+  const host = parsed.hostname.toLowerCase();
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
+}
+
 export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -46,6 +59,15 @@ export const envSchema = z
         code: z.ZodIssueCode.custom,
         path: ['MONGODB_URI'],
         message: 'MONGODB_URI is required when DB_PROVIDER is mongodb.',
+      });
+    }
+    const llmBase = data.LLM_BASE_URL.trim();
+    if (llmBase && !isAllowedLlmBaseUrl(llmBase, data.NODE_ENV)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['LLM_BASE_URL'],
+        message:
+          'LLM_BASE_URL must use https:// (http:// is allowed only for localhost/127.0.0.1/::1 outside production).',
       });
     }
     if (data.NODE_ENV !== 'production') return;

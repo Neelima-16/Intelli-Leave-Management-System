@@ -134,4 +134,26 @@ describe('Support inquiries & AI assistant routes', () => {
     });
     expect(fb).toEqual({ reply: 'local-fallback', provider: 'local' });
   });
+
+  it('blocks disallowed non-HTTPS external LLM_BASE_URL without calling fetch and falls back locally', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const res = await generateAssistantReply({
+      systemPrompt: 'sys',
+      userPrompt: 'usr',
+      fallbackReply: 'local-fallback',
+      config: {
+        provider: 'openai',
+        apiKey: 'test-key',
+        baseUrl: 'http://evil.example.com/v1',
+        model: 'gpt-4o-mini',
+        timeoutMs: 2000,
+      },
+    });
+
+    expect(res).toEqual({ reply: 'local-fallback', provider: 'local' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalled();
+  });
 });
