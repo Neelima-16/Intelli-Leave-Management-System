@@ -1,10 +1,12 @@
+import { EventEmitter } from 'node:events';
 import http from 'node:http';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WebSocket, type WebSocketServer } from 'ws';
 import { createApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
 import { emitWorkspaceEvent, shouldDeliverEvent } from './events.hub.js';
+import { eventsRouter } from './events.routes.js';
 import { attachWebSocketServer, WS_PATH } from './events.ws.js';
 
 describe('GET /api/v1/events (SSE & WebSocket)', () => {
@@ -136,5 +138,198 @@ describe('GET /api/v1/events (SSE & WebSocket)', () => {
 
     expect(received.type).toBe('leave.updated');
     expect(received.data.leaveApplicationId).toBe('LV-WS-TEST');
+  });
+
+  function createSseMockPair(
+    token: string,
+    flags: { writableEnded?: boolean; destroyed?: boolean } = {}
+  ) {
+    const req = Object.assign(new EventEmitter(), {
+      method: 'GET',
+      url: '/',
+      path: '/',
+      baseUrl: '/api/v1/events',
+      headers: { authorization: `Bearer ${token}` },
+      query: {},
+      socket: {},
+      user: undefined as unknown,
+    });
+    const res = Object.assign(new EventEmitter(), {
+      writableEnded: flags.writableEnded ?? false,
+      destroyed: flags.destroyed ?? false,
+      setHeader: vi.fn(),
+      flushHeaders: vi.fn(),
+      write: vi.fn(() => true),
+      end: vi.fn(() => {
+        res.writableEnded = true;
+      }),
+    });
+    return { req, res };
+  }
+
+  it.each([
+    { label: 'writableEnded=true', flags: { writableEnded: true } },
+    { label: 'destroyed=true', flags: { destroyed: true } },
+  ])(
+    'skips SSE subscription and writes when response is already closed ($label)',
+    async ({ flags }) => {
+      const setIntSpy = vi.spyOn(globalThis, 'setInterval');
+      const clearIntSpy = vi.spyOn(globalThis, 'clearInterval');
+      const { req, res } = createSseMockPair(facultyToken, flags);
+
+      try {
+        eventsRouter(req as never, res as never, (err) => {
+          if (err) throw err;
+        });
+
+        await vi.waitFor(() => expect(req.user).toBeDefined());
+        await new Promise((r) => setTimeout(r, 20));
+
+        expect(res.write).not.toHaveBeenCalled();
+
+        // If an interval was created, it must have been cleared immediately
+        for (const result of setIntSpy.mock.results) {
+          if (result.type === 'return') {
+            expect(clearIntSpy).toHaveBeenCalledWith(result.value);
+          }
+        }
+
+        // Even if flags flip back, no listener should have been left subscribed
+        res.writableEnded = false;
+        res.destroyed = false;
+        emitWorkspaceEvent('leave.updated', {
+          leaveApplicationId: 'LV-SKIP-SUB',
+          department: 'Computer Science and Engineering',
+        });
+        expect(res.write).not.toHaveBeenCalled();
+      } finally {
+        for (const result of setIntSpy.mock.results) {
+          if (result.type === 'return') {
+            clearInterval(result.value as ReturnType<typeof setInterval>);
+          }
+        }
+        setIntSpy.mockRestore();
+        clearIntSpy.mockRestore();
+      }
+    }
+  );
+
+  it('cleans up subscription and heartbeat when res emits error', async () => {
+    const setIntSpy = vi.spyOn(globalThis, 'setInterval');
+    const clearIntSpy = vi.spyOn(globalThis, 'clearInterval');
+    const { req, res } = createSseMockPair(facultyToken);
+
+    try {
+      eventsRouter(req as never, res as never, (err) => {
+        if (err) throw err;
+      });
+
+      await vi.waitFor(() => expect(res.write).toHaveBeenCalledWith(': connected\n\n'));
+      const timerResult = setIntSpy.mock.results[0];
+      expect(timerResult?.type).toBe('return');
+      const timerHandle = timerResult.value;
+
+      res.emit('error', new Error('EPIPE'));
+
+      expect(clearIntSpy).toHaveBeenCalledWith(timerHandle);
+      const writesAfterError = res.write.mock.calls.length;
+      emitWorkspaceEvent('leave.updated', {
+        leaveApplicationId: 'LV-AFTER-ERR',
+        department: 'Computer Science and Engineering',
+      });
+      expect(res.write).toHaveBeenCalledTimes(writesAfterError);
+    } finally {
+      for (const result of setIntSpy.mock.results) {
+        if (result.type === 'return') {
+          clearInterval(result.value as ReturnType<typeof setInterval>);
+        }
+      }
+      setIntSpy.mockRestore();
+      clearIntSpy.mockRestore();
+    }
+  });
+
+  it('guards event and heartbeat res.write after writableEnded/destroyed and cleans up on close', async () => {
+    const setIntSpy = vi.spyOn(globalThis, 'setInterval');
+    const clearIntSpy = vi.spyOn(globalThis, 'clearInterval');
+    const { req, res } = createSseMockPair(facultyToken);
+
+    try {
+      eventsRouter(req as never, res as never, (err) => {
+        if (err) throw err;
+      });
+
+      await vi.waitFor(() => expect(res.write).toHaveBeenCalledWith(': connected\n\n'));
+      const heartbeatFn = setIntSpy.mock.calls[0]?.[0] as (() => void) | undefined;
+      const timerHandle = setIntSpy.mock.results[0]?.value;
+      expect(typeof heartbeatFn).toBe('function');
+
+      const countBeforeEnd = res.write.mock.calls.length;
+      res.writableEnded = true;
+
+      emitWorkspaceEvent('leave.updated', {
+        leaveApplicationId: 'LV-AFTER-END',
+        department: 'Computer Science and Engineering',
+      });
+      heartbeatFn?.();
+      expect(res.write).toHaveBeenCalledTimes(countBeforeEnd);
+
+      res.writableEnded = false;
+      res.destroyed = true;
+      emitWorkspaceEvent('leave.updated', {
+        leaveApplicationId: 'LV-AFTER-DESTROY',
+        department: 'Computer Science and Engineering',
+      });
+      heartbeatFn?.();
+      expect(res.write).toHaveBeenCalledTimes(countBeforeEnd);
+
+      req.emit('close');
+      expect(clearIntSpy).toHaveBeenCalledWith(timerHandle);
+
+      res.destroyed = false;
+      emitWorkspaceEvent('leave.updated', {
+        leaveApplicationId: 'LV-AFTER-CLOSE',
+        department: 'Computer Science and Engineering',
+      });
+      expect(res.write).toHaveBeenCalledTimes(countBeforeEnd);
+    } finally {
+      for (const result of setIntSpy.mock.results) {
+        if (result.type === 'return') {
+          clearInterval(result.value as ReturnType<typeof setInterval>);
+        }
+      }
+      setIntSpy.mockRestore();
+      clearIntSpy.mockRestore();
+    }
+  });
+
+  it('handles early HTTP client disconnect without crashing subsequent broadcasts', async () => {
+    await new Promise<void>((resolve, reject) => {
+      const req = http.get(
+        `http://127.0.0.1:${port}/api/v1/events?token=${encodeURIComponent(facultyToken)}`,
+        (res) => {
+          res.once('data', () => {
+            req.destroy();
+            resolve();
+          });
+        }
+      );
+      req.on('error', () => {
+        // Expected on abrupt destroy
+      });
+      setTimeout(() => {
+        req.destroy();
+        reject(new Error('SSE early disconnect timeout'));
+      }, 2000);
+    });
+
+    await new Promise((r) => setTimeout(r, 50));
+    emitWorkspaceEvent('leave.updated', {
+      leaveApplicationId: 'LV-EARLY-DISCONNECT',
+      department: 'Computer Science and Engineering',
+    });
+
+    const health = await request(app).get('/api/v1/health');
+    expect(health.status).toBe(200);
   });
 });
