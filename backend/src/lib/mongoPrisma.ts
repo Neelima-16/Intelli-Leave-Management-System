@@ -256,6 +256,10 @@ function toMongoSort(orderBy?: OrderSpec | OrderSpec[]): Sort | undefined {
   return Object.keys(sort).length > 0 ? sort : undefined;
 }
 
+function notFoundError(message: string): Error {
+  return Object.assign(new Error(message), { code: 'P2025' });
+}
+
 function stripMongoId(doc: Document | null): Record<string, unknown> | null {
   if (!doc) return null;
   const { _id: _ignored, ...rest } = doc;
@@ -637,7 +641,7 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
         : await c.findOne(filter, activeSessionOpt());
       const doc = stripMongoId(updatedRaw);
       if (!doc) {
-        throw new Error(`MongoPrisma ${model}.update: record not found.`);
+        throw notFoundError(`MongoPrisma ${model}.update: record not found.`);
       }
       if (nested.length > 0 && doc.id != null) {
         await insertNested(String(doc.id), nested, now);
@@ -701,7 +705,7 @@ export function createMongoPrismaClient(uri: string, dbName: string): PrismaClie
         )
       );
       if (!deleted) {
-        throw new Error(`MongoPrisma ${model}.delete: record not found.`);
+        throw notFoundError(`MongoPrisma ${model}.delete: record not found.`);
       }
       if (deleted.id != null) {
         await cascadeDeleteByIds(model, [String(deleted.id)]);
