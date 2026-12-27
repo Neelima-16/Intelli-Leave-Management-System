@@ -170,6 +170,16 @@ export function ApplyLeavePage() {
       return;
     }
 
+    if (file.size > 5 * 1024 * 1024) {
+      setErrors((prev) => ({
+        ...prev,
+        supportingDoc: 'Supporting document must be 5 MB or smaller.',
+      }));
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
     setErrors((prev) => ({ ...prev, supportingDoc: '' }));
     setSelectedFile(file);
     if (file.type.startsWith('image/')) {
