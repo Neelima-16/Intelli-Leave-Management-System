@@ -508,6 +508,14 @@ directoryRouter.patch(
             where: { userId: member.authAccountId, revokedAt: null },
             data: { revokedAt: now },
           });
+          await tx.otpSession.updateMany({
+            where: { userId: member.authAccountId, consumedAt: null },
+            data: { consumedAt: now },
+          });
+          await tx.resetToken.updateMany({
+            where: { userId: member.authAccountId, consumedAt: null },
+            data: { consumedAt: now },
+          });
           return;
         }
 
