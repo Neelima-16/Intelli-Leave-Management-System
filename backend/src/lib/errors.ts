@@ -62,6 +62,16 @@ export function errorHandler(
     return;
   }
 
+  if ((err as { type?: unknown } | null)?.type === 'entity.parse.failed') {
+    res.status(400).json({
+      code: 'INVALID_JSON',
+      message: 'Malformed JSON request body.',
+      details: null,
+    });
+    return;
+  }
+
+  console.error(err);
   const isProd = process.env.NODE_ENV === 'production';
   const message =
     !isProd && err instanceof Error ? err.message : 'Internal server error.';
