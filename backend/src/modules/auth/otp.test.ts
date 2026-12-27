@@ -314,4 +314,56 @@ describe('OTP password reset flow', () => {
       createSpy.mockRestore();
     }
   });
+
+  it('invalidates prior active OTP sessions when issuing a new OTP', async () => {
+    const tokensToClean: string[] = [];
+    try {
+      await prisma.otpSession.updateMany({
+        where: { userId: testUserId },
+        data: { resendAvailableAt: new Date(Date.now() - 1000) },
+      });
+
+      const first = await request(app).post('/api/v1/auth/forgot-password').send({
+        identifier: testEmail,
+      });
+      expect(first.status).toBe(200);
+      const sessionToken1 = first.body.sessionToken as string;
+      tokensToClean.push(sessionToken1);
+
+      await prisma.otpSession.update({
+        where: { sessionToken: sessionToken1 },
+        data: {
+          otpHash: sha256('111111'),
+          resendAvailableAt: new Date(Date.now() - 1000),
+        },
+      });
+
+      const second = await request(app).post('/api/v1/auth/forgot-password').send({
+        identifier: testEmail,
+      });
+      expect(second.status).toBe(200);
+      const sessionToken2 = second.body.sessionToken as string;
+      tokensToClean.push(sessionToken2);
+      expect(sessionToken2).not.toBe(sessionToken1);
+
+      const verifyOld = await request(app).post('/api/v1/auth/verify-otp').send({
+        identifier: testEmail,
+        otp: '111111',
+        sessionToken: sessionToken1,
+      });
+      expect(verifyOld.status).toBe(400);
+      expect(verifyOld.body.code).toBe('OTP_INVALID');
+
+      const oldSession = await prisma.otpSession.findUnique({
+        where: { sessionToken: sessionToken1 },
+      });
+      expect(oldSession?.consumedAt).not.toBeNull();
+    } finally {
+      if (tokensToClean.length > 0) {
+        await prisma.otpSession.deleteMany({
+          where: { sessionToken: { in: tokensToClean } },
+        });
+      }
+    }
+  });
 });
