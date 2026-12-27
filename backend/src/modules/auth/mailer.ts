@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { env } from '../../config/env.js';
 import { prisma } from '../../lib/prisma.js';
@@ -21,7 +22,8 @@ let cachedTransport: Transporter | null = null;
 let cachedKey = '';
 
 function getTransport(cfg: SmtpConfig): Transporter {
-  const key = `${cfg.host}:${cfg.port}:${cfg.secure}:${cfg.user}`;
+  const passHash = crypto.createHash('sha256').update(cfg.pass).digest('hex');
+  const key = `${cfg.host}:${cfg.port}:${cfg.secure}:${cfg.user}:${passHash}`;
   if (cachedTransport && cachedKey === key) return cachedTransport;
   cachedTransport = nodemailer.createTransport({
     host: cfg.host,

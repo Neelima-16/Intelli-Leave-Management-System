@@ -1,10 +1,16 @@
 import bcrypt from 'bcryptjs';
+import nodemailer from 'nodemailer';
 import request from 'supertest';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
 import { sha256 } from './auth.utils.js';
-import { buildCoverUpdateEmail, buildLeaveStatusEmail, sendOtpEmail } from './mailer.js';
+import {
+  buildCoverUpdateEmail,
+  buildLeaveStatusEmail,
+  sendInstitutionalEmail,
+  sendOtpEmail,
+} from './mailer.js';
 
 describe('OTP password reset flow', () => {
   const app = createApp();
@@ -260,6 +266,52 @@ describe('OTP password reset flow', () => {
     } finally {
       logSpy.mockRestore();
       warnSpy.mockRestore();
+    }
+  });
+
+  it('caches SMTP transport for identical config and invalidates cache when pass changes', async () => {
+    const sendMail = vi.fn().mockResolvedValue({ messageId: 'msg-cache' });
+    const createSpy = vi
+      .spyOn(nodemailer, 'createTransport')
+      .mockReturnValue({ sendMail } as unknown as ReturnType<typeof nodemailer.createTransport>);
+
+    const baseCfg = {
+      host: 'smtp-cache-test.example.com',
+      port: 587,
+      secure: false,
+      user: 'cache-user',
+      from: 'Intelli Leave <noreply@mictech.edu.in>',
+    };
+    const email = buildLeaveStatusEmail({
+      leaveId: 'LV-CACHE-1',
+      facultyName: 'Dr. Test',
+      leaveType: 'Casual Leave',
+      leaveDate: '2026-12-28',
+      status: 'Approved',
+    });
+
+    try {
+      await sendInstitutionalEmail({
+        to: testEmail,
+        email,
+        config: { ...baseCfg, pass: 'secret-1' },
+      });
+      await sendInstitutionalEmail({
+        to: testEmail,
+        email,
+        config: { ...baseCfg, pass: 'secret-1' },
+      });
+      expect(createSpy).toHaveBeenCalledTimes(1);
+
+      await sendInstitutionalEmail({
+        to: testEmail,
+        email,
+        config: { ...baseCfg, pass: 'secret-2' },
+      });
+      expect(createSpy).toHaveBeenCalledTimes(2);
+      expect(sendMail).toHaveBeenCalledTimes(3);
+    } finally {
+      createSpy.mockRestore();
     }
   });
 });
