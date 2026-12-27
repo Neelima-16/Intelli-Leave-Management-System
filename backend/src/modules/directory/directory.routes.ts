@@ -741,7 +741,10 @@ directoryRouter.post(
         }
       });
 
-      emitWorkspaceEvent('directory.updated', { restoredCount: toRestore.length });
+      emitWorkspaceEvent('directory.updated', {
+        restoredCount: toRestore.length,
+        ...(department ? { department } : {}),
+      });
       res.status(200).json({ restoredCount: toRestore.length });
     } catch (err) {
       next(err);
