@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
+import { subscribeWorkspaceEvents, type WorkspaceEvent } from '../events/events.hub.js';
 
 describe('Directory CRUD routes', () => {
   const app = createApp();
@@ -389,6 +390,39 @@ describe('Directory CRUD routes', () => {
       .send({ department: 'Electronics and Communication Engineering' });
     expect(priRestore.status).toBe(200);
     expect(priRestore.body.restoredCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it('emits directory.updated with restored department scope on POST /directory/restore', async () => {
+    const events: WorkspaceEvent[] = [];
+    let unsubscribe = () => {};
+
+    try {
+      await request(app)
+        .delete(`/api/v1/directory/${eceEmpId}`)
+        .set('Authorization', `Bearer ${principalToken}`)
+        .expect(200);
+
+      unsubscribe = subscribeWorkspaceEvents((evt) => {
+        if (evt.type === 'directory.updated') events.push(evt);
+      });
+
+      const priRestore = await request(app)
+        .post('/api/v1/directory/restore')
+        .set('Authorization', `Bearer ${principalToken}`)
+        .send({ department: 'Electronics and Communication Engineering' });
+      expect(priRestore.status).toBe(200);
+      expect(priRestore.body.restoredCount).toBeGreaterThanOrEqual(1);
+
+      expect(events.some((e) => e.payload.department === 'Electronics and Communication Engineering')).toBe(
+        true
+      );
+    } finally {
+      unsubscribe();
+      await request(app)
+        .post('/api/v1/directory/restore')
+        .set('Authorization', `Bearer ${principalToken}`)
+        .send({ department: 'Electronics and Communication Engineering' });
+    }
   });
 
   it('activates a Pending Employee ID member directly via PATCH /directory/:memberId/password', async () => {
