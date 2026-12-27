@@ -233,16 +233,22 @@ authRouter.post('/forgot-password', authRateLimiter, async (req, res, next) => {
       });
       if (!recentActive) {
         const otp = generateSecureOtp();
-        await prisma.otpSession.create({
-          data: {
-            userId: user.id,
-            identifier: identifier.toLowerCase(),
-            sessionToken,
-            otpHash: sha256(otp),
-            attempts: 0,
-            expiresAt,
-            resendAvailableAt,
-          },
+        await prisma.$transaction(async (tx) => {
+          await tx.otpSession.updateMany({
+            where: { userId: user.id, consumedAt: null },
+            data: { consumedAt: now },
+          });
+          await tx.otpSession.create({
+            data: {
+              userId: user.id,
+              identifier: identifier.toLowerCase(),
+              sessionToken,
+              otpHash: sha256(otp),
+              attempts: 0,
+              expiresAt,
+              resendAvailableAt,
+            },
+          });
         });
         await sendOtpEmail({
           to: user.email,
