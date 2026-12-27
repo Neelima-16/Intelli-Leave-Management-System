@@ -55,3 +55,46 @@ describe('envSchema dual-database provider guards', () => {
     }
   });
 });
+
+describe('envSchema LLM_BASE_URL guards', () => {
+  const baseFor = (nodeEnv: 'development' | 'test' | 'production') => ({
+    NODE_ENV: nodeEnv,
+    DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+    ...(nodeEnv === 'production'
+      ? {
+          JWT_ACCESS_SECRET: 'a'.repeat(64),
+          JWT_REFRESH_SECRET: 'b'.repeat(64),
+        }
+      : {}),
+  });
+
+  it.each([
+    { nodeEnv: 'development' as const, url: 'http://api.openai.com/v1' },
+    { nodeEnv: 'production' as const, url: 'http://api.openai.com/v1' },
+    { nodeEnv: 'production' as const, url: 'http://localhost:11434/v1' },
+    { nodeEnv: 'development' as const, url: 'not-a-url' },
+    { nodeEnv: 'development' as const, url: 'file:///etc/passwd' },
+  ])('rejects disallowed LLM_BASE_URL ($url) in $nodeEnv', ({ nodeEnv, url }) => {
+    const parsed = envSchema.safeParse({
+      ...baseFor(nodeEnv),
+      LLM_BASE_URL: url,
+    });
+    expect(parsed.success).toBe(false);
+  });
+
+  it.each([
+    { nodeEnv: 'development' as const, url: 'http://localhost:11434/v1' },
+    { nodeEnv: 'test' as const, url: 'http://localhost:11434/v1' },
+    { nodeEnv: 'development' as const, url: 'http://127.0.0.1:11434/v1' },
+    { nodeEnv: 'test' as const, url: 'http://127.0.0.1:11434/v1' },
+    { nodeEnv: 'development' as const, url: 'http://[::1]:11434/v1' },
+    { nodeEnv: 'test' as const, url: 'http://[::1]:11434/v1' },
+    { nodeEnv: 'production' as const, url: 'https://api.openai.com/v1' },
+  ])('accepts valid LLM_BASE_URL ($url) in $nodeEnv', ({ nodeEnv, url }) => {
+    const parsed = envSchema.safeParse({
+      ...baseFor(nodeEnv),
+      LLM_BASE_URL: url,
+    });
+    expect(parsed.success).toBe(true);
+  });
+});

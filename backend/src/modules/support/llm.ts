@@ -1,4 +1,4 @@
-import { env } from '../../config/env.js';
+import { env, isAllowedLlmBaseUrl } from '../../config/env.js';
 
 export type LlmProvider = 'none' | 'openai' | 'nim' | 'gemini';
 
@@ -39,6 +39,9 @@ export async function generateAssistantReply(params: {
   const model = cfg.model?.trim() || defaults.model;
 
   try {
+    if (!isAllowedLlmBaseUrl(baseUrl, env.NODE_ENV)) {
+      throw new Error('Disallowed LLM_BASE_URL scheme or host');
+    }
     const signal = AbortSignal.timeout(cfg.timeoutMs);
 
     if (cfg.provider === 'gemini') {
