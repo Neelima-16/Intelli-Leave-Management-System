@@ -151,4 +151,13 @@ describe('GET /api/v1/workspace/bootstrap', () => {
       await prisma.facultyDirectory.deleteMany({ where: { id: tempDeletedId } });
     }
   });
+
+  it('paginates only the targeted collection when ?collection= is supplied', async () => {
+    const res = await request(app)
+      .get('/api/v1/workspace/bootstrap?collection=timetables&limit=2&offset=0')
+      .set('Authorization', `Bearer ${hodToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.timetables.length).toBe(2);
+    expect(res.body.facultyDirectory.length).toBe(38);
+  });
 });
