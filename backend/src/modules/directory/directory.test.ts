@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
+import { sha256 } from '../auth/auth.utils.js';
 import { subscribeWorkspaceEvents, type WorkspaceEvent } from '../events/events.hub.js';
 
 describe('Directory CRUD routes', () => {
@@ -597,6 +598,57 @@ describe('Directory CRUD routes', () => {
       await prisma.refreshToken.deleteMany({ where: { userId } });
       await prisma.facultyDirectory.deleteMany({ where: { id: oldEmpId } });
       await prisma.user.deleteMany({ where: { id: userId } });
+    }
+  });
+
+  it('invalidates active otpSession and resetToken when PATCH /directory/:memberId/password resets password', async () => {
+    const rawResetToken = 'dir-pw-reset-token-regression-check';
+    const sessionToken = 'dir-pw-otp-session-regression-check';
+    const resetHash = sha256(rawResetToken);
+
+    await prisma.otpSession.create({
+      data: {
+        userId: createdUserId,
+        identifier: createdEmpId,
+        sessionToken,
+        otpHash: sha256('123456'),
+        attempts: 0,
+        expiresAt: new Date(Date.now() + 600_000),
+        resendAvailableAt: new Date(Date.now() + 30_000),
+      },
+    });
+    await prisma.resetToken.create({
+      data: {
+        userId: createdUserId,
+        tokenHash: resetHash,
+        expiresAt: new Date(Date.now() + 600_000),
+      },
+    });
+
+    try {
+      const pwRes = await request(app)
+        .patch(`/api/v1/directory/${createdEmpId}/password`)
+        .set('Authorization', `Bearer ${hodToken}`)
+        .send({ newPassword: 'AdminReset@2027' });
+      expect(pwRes.status).toBe(200);
+
+      const [otpRow, resetRow] = await Promise.all([
+        prisma.otpSession.findUnique({ where: { sessionToken } }),
+        prisma.resetToken.findUnique({ where: { tokenHash: resetHash } }),
+      ]);
+      expect(otpRow?.consumedAt).not.toBeNull();
+      expect(resetRow?.consumedAt).not.toBeNull();
+
+      const useResetRes = await request(app).post('/api/v1/auth/reset-password').send({
+        resetToken: rawResetToken,
+        newPassword: 'AttackerReset@2027',
+        confirmPassword: 'AttackerReset@2027',
+      });
+      expect(useResetRes.status).toBe(400);
+      expect(useResetRes.body.code).toBe('INVALID_RESET_TOKEN');
+    } finally {
+      await prisma.otpSession.deleteMany({ where: { sessionToken } });
+      await prisma.resetToken.deleteMany({ where: { tokenHash: resetHash } });
     }
   });
 });
