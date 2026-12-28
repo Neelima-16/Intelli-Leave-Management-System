@@ -32,6 +32,14 @@ export function createApp() {
   app.use(verifyCsrf);
 
   const api = Router();
+  api.get('/', (_req, res) => {
+    res.status(200).json({
+      service: 'Intelli-Leave API',
+      version: 'v1',
+      status: 'ok',
+      health: '/api/v1/health',
+    });
+  });
   api.use('/health', healthRouter);
   api.use('/auth', authRouter);
   api.use('/directory', directoryRouter);
