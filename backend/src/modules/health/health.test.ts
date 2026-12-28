@@ -10,6 +10,17 @@ describe('GET /api/v1/health', () => {
     await prisma.$disconnect();
   });
 
+  it('returns API metadata at GET /api/v1', async () => {
+    const res = await request(app).get('/api/v1');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      service: 'Intelli-Leave API',
+      version: 'v1',
+      status: 'ok',
+      health: '/api/v1/health',
+    });
+  });
+
   it('returns 200 ok with db connected', async () => {
     const res = await request(app).get('/api/v1/health');
     expect(res.status).toBe(200);
