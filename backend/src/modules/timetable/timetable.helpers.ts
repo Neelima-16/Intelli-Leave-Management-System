@@ -240,7 +240,10 @@ export function validateTimetableEntry(
   }
 
   const faculty = opts.facultyDirectory.find(
-    (f) => (f.employeeId || '').toLowerCase() === employeeId.toLowerCase() && !f.hasMissingEmployeeId
+    (f) =>
+      (f.employeeId || '').toLowerCase() === employeeId.toLowerCase() &&
+      !f.hasMissingEmployeeId &&
+      f.accountStatus !== 'Inactive'
   );
 
   if (employeeId && !faculty) {

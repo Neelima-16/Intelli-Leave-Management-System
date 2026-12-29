@@ -530,4 +530,44 @@ describe('Timetable routes', () => {
       await prisma.leaveApplication.deleteMany({ where: { id: leaveId } });
     }
   });
+
+  it('rejects Inactive faculty on POST /timetable with 400', async () => {
+    const tempId = 'TEST-DIR-TT-INACTIVE';
+    await prisma.facultyDirectory.create({
+      data: {
+        id: tempId,
+        employeeId: '9987',
+        name: 'Inactive TT Test Faculty',
+        email: 'inactive.tt@mictech.edu.in',
+        department: 'Computer Science and Engineering',
+        role: 'Faculty',
+        roles: ['Faculty'],
+        designation: 'Assistant Professor',
+        accountStatus: 'Inactive',
+        hasMissingEmployeeId: false,
+        assignedSubjects: [],
+        assignedSections: [],
+        expertise: [],
+      },
+    });
+    try {
+      const res = await request(app)
+        .post('/api/v1/timetable')
+        .set('Authorization', `Bearer ${hodToken}`)
+        .send({
+          employeeId: '9987',
+          department: 'Computer Science and Engineering',
+          day: 'Saturday',
+          startTime: '21:00',
+          endTime: '21:50',
+          subject: 'Inactive Check',
+          className: 'CSE III-A',
+          room: 'LH-101',
+        });
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('VALIDATION_FAILED');
+    } finally {
+      await prisma.facultyDirectory.deleteMany({ where: { id: tempId } });
+    }
+  });
 });
