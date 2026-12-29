@@ -156,4 +156,13 @@ describe('Support inquiries & AI assistant routes', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(warnSpy).toHaveBeenCalled();
   });
+
+  it('rejects promptText exceeding 2000 characters with 400 VALIDATION_FAILED', async () => {
+    const res = await request(app)
+      .post('/api/v1/ai/assistant')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .send({ promptText: 'a'.repeat(2001) });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+  });
 });

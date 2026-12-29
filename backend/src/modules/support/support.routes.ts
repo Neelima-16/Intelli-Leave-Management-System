@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma.js';
 import { requireAuth, type AuthenticatedRequest } from '../../middleware/auth.js';
-import { supportRateLimiter } from '../../middleware/rateLimit.js';
+import { aiRateLimiter, supportRateLimiter } from '../../middleware/rateLimit.js';
 import { getSubstituteRecommendations } from '../covers/cover.service.js';
 import {
   calculateFacultyClSummary,
@@ -17,12 +17,12 @@ const inquirySchema = z.object({
   name: z.string().trim().min(1, 'Name is required.'),
   department: z.string().trim().min(1, 'Department is required.'),
   email: z.string().trim().email('Valid email is required.'),
-  message: z.string().trim().min(1, 'Message is required.'),
+  message: z.string().trim().min(1, 'Message is required.').max(2000, 'Message is too long.'),
 });
 
 const assistantSchema = z.object({
   promptId: z.string().trim().optional(),
-  promptText: z.string().trim().optional(),
+  promptText: z.string().trim().max(2000, 'Prompt is too long.').optional(),
   context: z
     .object({
       facultyId: z.string().optional(),
@@ -47,7 +47,7 @@ supportRouter.post('/inquiries', supportRateLimiter, async (req, res, next) => {
 });
 
 // POST /api/v1/ai/assistant (authenticated, deterministic DB-grounded replies)
-aiRouter.post('/assistant', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+aiRouter.post('/assistant', requireAuth, aiRateLimiter, async (req: AuthenticatedRequest, res, next) => {
   try {
     const caller = req.user!;
     const body = assistantSchema.parse(req.body ?? {});

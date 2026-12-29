@@ -28,3 +28,16 @@ export const supportRateLimiter = rateLimit({
     details: null,
   },
 });
+
+export const aiRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipInTest,
+  message: {
+    code: 'RATE_LIMITED',
+    message: 'Too many AI assistant requests. Please try again later.',
+    details: null,
+  },
+});
