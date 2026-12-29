@@ -244,7 +244,7 @@ export async function verifyApplicationCoverIntegrity(leaveApplicationId: string
     }
 
     const sub = await prisma.facultyDirectory.findFirst({
-      where: { employeeId: assignment.substituteId, deletedAt: null },
+      where: { employeeId: assignment.substituteId, deletedAt: null, accountStatus: 'Active' },
       select: { department: true, name: true },
     });
 

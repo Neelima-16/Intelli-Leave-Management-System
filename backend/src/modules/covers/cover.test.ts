@@ -393,6 +393,12 @@ describe('Cover routes', () => {
         });
       expect(res.status).toBe(400);
       expect(res.body.code).toBe('INVALID_SUBSTITUTE');
+
+      const verifyRes = await request(app)
+        .get(`/api/v1/covers/verify/${leaveId}`)
+        .set('Authorization', `Bearer ${hodToken}`);
+      expect(verifyRes.status).toBe(200);
+      expect(verifyRes.body.isValid).toBe(false);
     } finally {
       await prisma.facultyDirectory.update({
         where: { id: sub!.id },
