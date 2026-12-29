@@ -136,7 +136,7 @@ authRouter.post('/login', authRateLimiter, async (req, res, next) => {
 });
 
 // POST /api/v1/auth/refresh
-authRouter.post('/refresh', async (req, res, next) => {
+authRouter.post('/refresh', authRateLimiter, async (req, res, next) => {
   try {
     const body = refreshSchema.parse(req.body ?? {});
     const incoming = body.refreshToken || req.cookies?.[REFRESH_COOKIE];
@@ -348,7 +348,7 @@ authRouter.post('/verify-otp', authRateLimiter, async (req, res, next) => {
 });
 
 // POST /api/v1/auth/reset-password
-authRouter.post('/reset-password', async (req, res, next) => {
+authRouter.post('/reset-password', authRateLimiter, async (req, res, next) => {
   try {
     const { resetToken, newPassword, confirmPassword } = resetPasswordSchema.parse(req.body);
     if (newPassword !== confirmPassword) {
