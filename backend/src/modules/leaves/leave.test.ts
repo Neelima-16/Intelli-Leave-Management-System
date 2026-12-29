@@ -553,4 +553,26 @@ describe('Leave routes (Stage 5A balances & list)', () => {
       }
     }
   });
+
+  it('rejects spoofed files whose magic bytes do not match declared PDF MIME type', async () => {
+    const before = new Set(fs.existsSync(UPLOADS_DIR) ? fs.readdirSync(UPLOADS_DIR) : []);
+
+    const res = await request(app)
+      .post('/api/v1/leaves')
+      .set('Authorization', `Bearer ${facultyToken}`)
+      .field('leaveDate', '2027-04-21')
+      .field('leaveType', 'Casual Leave')
+      .field('reason', 'Spoofed file check')
+      .attach('supportingFile', Buffer.from('<script>alert(1)</script>'), {
+        filename: 'fake.pdf',
+        contentType: 'application/pdf',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('INVALID_FILE_TYPE');
+
+    await new Promise((r) => setTimeout(r, 50));
+    const after = fs.existsSync(UPLOADS_DIR) ? fs.readdirSync(UPLOADS_DIR) : [];
+    expect(after.filter((f) => !before.has(f))).toEqual([]);
+  });
 });
