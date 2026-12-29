@@ -21,5 +21,8 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/prisma.config.ts ./
 
+RUN mkdir -p /data/uploads && chown -R node:node /app /data/uploads
+USER node
+
 EXPOSE 8080
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]
+CMD ["sh", "-c", "([ \"$DB_PROVIDER\" = \"mongodb\" ] || npx prisma migrate deploy) && node dist/server.js"]
