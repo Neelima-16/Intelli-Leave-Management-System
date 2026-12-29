@@ -332,4 +332,19 @@ describe('GET /api/v1/events (SSE & WebSocket)', () => {
     const health = await request(app).get('/api/v1/health');
     expect(health.status).toBe(200);
   });
+
+  it('rejects WebSocket upgrade from disallowed Origin header', async () => {
+    const failed = await new Promise<boolean>((resolve) => {
+      const ws = new WebSocket(
+        `ws://127.0.0.1:${port}${WS_PATH}?token=${encodeURIComponent(facultyToken)}`,
+        { headers: { origin: 'https://evil.example' } }
+      );
+      ws.on('open', () => {
+        ws.close();
+        resolve(false);
+      });
+      ws.on('error', () => resolve(true));
+    });
+    expect(failed).toBe(true);
+  });
 });
