@@ -235,8 +235,6 @@ directoryRouter.post(
       const authRoles =
         body.role === 'HOD' && body.isTeachingHod
           ? ['HOD', 'Faculty']
-          : body.roles && body.roles.length > 0
-          ? body.roles
           : [body.role === 'Intern' || body.role === 'Staff' ? 'Faculty' : body.role];
       const primaryRole = body.role === 'HOD' ? 'HOD' : 'Faculty';
       const userId = `usr-${body.employeeId.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
