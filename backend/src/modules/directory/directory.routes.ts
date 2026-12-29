@@ -314,6 +314,22 @@ directoryRouter.patch(
       assertManageScope(caller, member.department, member.role);
       assertManageScope(caller, targetDept, targetRole);
 
+      const linkedUser = member.authAccountId
+        ? await prisma.user.findUnique({ where: { id: member.authAccountId } })
+        : null;
+      const touchesProtectedField =
+        updates.accountStatus === 'Inactive' ||
+        (updates.role !== undefined && updates.role !== member.role) ||
+        (updates.employeeId !== undefined && updates.employeeId !== member.employeeId) ||
+        (updates.department !== undefined && updates.department !== member.department);
+      if (touchesProtectedField && isProtectedMember(caller, member, linkedUser)) {
+        throw new AppError(
+          403,
+          'PROTECTED_ACCOUNT',
+          'Primary or self accounts cannot be deactivated or have identity fields altered.'
+        );
+      }
+
       const nextEmployeeId = updates.employeeId ?? (member.employeeId || '');
       const nextEmail = (updates.email ?? member.email ?? '').trim().toLowerCase();
       const hasValidActivationFields =
@@ -492,6 +508,19 @@ directoryRouter.patch(
       }
 
       assertManageScope(caller, member.department, member.role);
+      const linkedUser = member.authAccountId
+        ? await prisma.user.findUnique({ where: { id: member.authAccountId } })
+        : null;
+      if (
+        caller.id !== member.authAccountId &&
+        isProtectedMember(caller, member, linkedUser)
+      ) {
+        throw new AppError(
+          403,
+          'PROTECTED_ACCOUNT',
+          'Cannot reset password for another protected account.'
+        );
+      }
       const passwordHash = await bcrypt.hash(newPassword, 10);
       const now = new Date();
       let resolvedAccountId = member.authAccountId;

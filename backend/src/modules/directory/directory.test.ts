@@ -651,4 +651,20 @@ describe('Directory CRUD routes', () => {
       await prisma.resetToken.deleteMany({ where: { tokenHash: resetHash } });
     }
   });
+
+  it('blocks deactivating or altering protected accounts via PATCH /directory/:memberId (403 PROTECTED_ACCOUNT)', async () => {
+    const res = await request(app)
+      .patch('/api/v1/directory/1382')
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({ accountStatus: 'Inactive' });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('PROTECTED_ACCOUNT');
+
+    const pwRes = await request(app)
+      .patch('/api/v1/directory/1382/password')
+      .set('Authorization', `Bearer ${principalToken}`)
+      .send({ newPassword: 'BlockedChange@123' });
+    expect(pwRes.status).toBe(403);
+    expect(pwRes.body.code).toBe('PROTECTED_ACCOUNT');
+  });
 });
