@@ -47,6 +47,25 @@ const upload = multer({
   },
 });
 
+const MAGIC_BYTES: Record<string, number[]> = {
+  'application/pdf': [0x25, 0x50, 0x44, 0x46, 0x2d], // %PDF-
+  'image/jpeg': [0xff, 0xd8, 0xff],
+  'image/png': [0x89, 0x50, 0x4e, 0x47],
+};
+
+function hasValidMagicBytes(filePath: string, mime: string): boolean {
+  const sig = MAGIC_BYTES[mime];
+  if (!sig) return false;
+  const buf = Buffer.alloc(sig.length);
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    const read = fs.readSync(fd, buf, 0, sig.length, 0);
+    return read === sig.length && sig.every((b, i) => buf[i] === b);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 export function optionalSupportingFileUpload(
   req: Request,
   res: Response,
@@ -59,6 +78,17 @@ export function optionalSupportingFileUpload(
 
   upload.single('supportingFile')(req, res, (err: unknown) => {
     if (!err) {
+      if (req.file && !hasValidMagicBytes(req.file.path, req.file.mimetype)) {
+        fs.promises.unlink(req.file.path).catch(() => {});
+        next(
+          new AppError(
+            400,
+            'INVALID_FILE_TYPE',
+            'File contents do not match the declared PDF, JPG, or PNG type.'
+          )
+        );
+        return;
+      }
       next();
       return;
     }
