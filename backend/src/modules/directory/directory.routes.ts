@@ -749,6 +749,7 @@ directoryRouter.post(
         where: {
           deletedAt: { not: null },
           ...(department ? { department } : {}),
+          ...(isHodOnly(caller) ? { role: { notIn: ['HOD', 'Principal'] } } : {}),
         },
         select: { id: true, authAccountId: true },
       });
