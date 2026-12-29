@@ -694,4 +694,37 @@ describe('Directory CRUD routes', () => {
       await prisma.user.deleteMany({ where: { employeeId: tempEmpId } });
     }
   });
+
+  it('prevents HOD from restoring deleted HOD or Principal accounts in their department', async () => {
+    const tempDirId = 'TEST-DIR-DEL-HOD';
+    await prisma.facultyDirectory.create({
+      data: {
+        id: tempDirId,
+        employeeId: '9972',
+        name: 'Deleted HOD Test',
+        email: 'deleted.hod@mictech.edu.in',
+        department: 'Computer Science and Engineering',
+        role: 'HOD',
+        roles: ['HOD'],
+        designation: 'Head of Department',
+        assignedSubjects: [],
+        assignedSections: [],
+        expertise: [],
+        deletedAt: new Date(),
+      },
+    });
+    try {
+      const hodRestore = await request(app)
+        .post('/api/v1/directory/restore')
+        .set('Authorization', `Bearer ${hodToken}`)
+        .send({ department: 'Computer Science and Engineering' });
+      expect(hodRestore.status).toBe(200);
+      expect(hodRestore.body.restoredCount).toBe(0);
+
+      const stillDeleted = await prisma.facultyDirectory.findUnique({ where: { id: tempDirId } });
+      expect(stillDeleted?.deletedAt).not.toBeNull();
+    } finally {
+      await prisma.facultyDirectory.deleteMany({ where: { id: tempDirId } });
+    }
+  });
 });
