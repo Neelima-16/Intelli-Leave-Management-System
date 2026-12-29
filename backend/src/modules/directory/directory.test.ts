@@ -667,4 +667,31 @@ describe('Directory CRUD routes', () => {
     expect(pwRes.status).toBe(403);
     expect(pwRes.body.code).toBe('PROTECTED_ACCOUNT');
   });
+
+  it('ignores client-supplied roles array on POST /directory to prevent privilege escalation', async () => {
+    const tempEmpId = '9971';
+    const tempEmail = 'privesc.test@mictech.edu.in';
+    try {
+      const res = await request(app)
+        .post('/api/v1/directory')
+        .set('Authorization', `Bearer ${hodToken}`)
+        .send({
+          employeeId: tempEmpId,
+          email: tempEmail,
+          name: 'Priv Esc Test',
+          department: 'Computer Science and Engineering',
+          role: 'Faculty',
+          roles: ['Principal', 'HOD', 'Faculty'],
+          password: 'ValidPassword@123',
+        });
+      expect(res.status).toBe(201);
+      expect(res.body.roles).toEqual(['Faculty']);
+
+      const createdUser = await prisma.user.findUnique({ where: { employeeId: tempEmpId } });
+      expect(createdUser?.roles).toEqual(['Faculty']);
+    } finally {
+      await prisma.facultyDirectory.deleteMany({ where: { employeeId: tempEmpId } });
+      await prisma.user.deleteMany({ where: { employeeId: tempEmpId } });
+    }
+  });
 });
