@@ -9,10 +9,17 @@ const server = app.listen(env.PORT, () => {
 });
 const wss = attachWebSocketServer(server);
 
+let shuttingDown = false;
 async function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
   console.log(`Received ${signal}, shutting down...`);
+  const forceExit = setTimeout(() => process.exit(1), 10_000);
+  forceExit.unref();
+  for (const client of wss.clients) client.terminate();
   wss.close();
   server.close(async () => {
+    clearTimeout(forceExit);
     await prisma.$disconnect();
     process.exit(0);
   });
